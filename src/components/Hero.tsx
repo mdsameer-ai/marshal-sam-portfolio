@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { ArrowDownRight, Download, Send } from 'lucide-react';
 import type { ProfileData } from '../types/portfolio';
 import { sanitizeExternalUrl } from '../utils/security';
-import { NeuralCore3D } from './NeuralCore3D';
+import { HeroCarousel } from './HeroCarousel';
 
 interface HeroProps {
   profile: ProfileData;
@@ -106,7 +106,7 @@ export function Hero({ profile }: HeroProps) {
           transition={{ duration: 0.85, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
           className="order-1 flex items-center justify-center lg:order-2 lg:col-span-5"
         >
-          <NeuralCore3D />
+          <HeroCarousel />
         </motion.div>
       </div>
     </section>

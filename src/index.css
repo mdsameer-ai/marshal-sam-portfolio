@@ -107,6 +107,15 @@
   opacity: 0.14;
 }
 
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* CSS 3D fallback orbital core for non-WebGL / reduced-motion contexts */
 .css-core-stage {
   perspective: 900px;

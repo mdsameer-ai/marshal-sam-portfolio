@@ -36,15 +36,14 @@ const SECURITY_HEADERS = {
     "default-src 'self'; script-src 'self' https://apis.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src 'self' https://poetic-moonlight-s3zd3.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests",
 };
 
-function sendFile(res, filePath, isAsset) {
+function sendFile(res, filePath, cacheHeader) {
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
   const headers = {
     ...SECURITY_HEADERS,
     'Content-Type': contentType,
-    'Cache-Control': isAsset
-      ? 'public, max-age=31536000, immutable'
-      : 'no-cache',
+    'Cache-Control': cacheHeader,
+    ...(ext === '.html' ? { Pragma: 'no-cache', Expires: '0' } : {}),
   };
 
   res.writeHead(200, headers);
@@ -79,8 +78,20 @@ const server = http.createServer((req, res) => {
   const withinDist = candidate === distDir || candidate.startsWith(distDir + path.sep);
 
   if (withinDist && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
-    const isAsset = pathname.startsWith('/assets/') || pathname.startsWith('/images/');
-    sendFile(res, candidate, isAsset);
+    const ext = path.extname(candidate).toLowerCase();
+    const isHashedBundle =
+      pathname.startsWith('/assets/') && (ext === '.js' || ext === '.css');
+    const isPublicMedia =
+      pathname.startsWith('/images/') ||
+      pathname.startsWith('/assets/hero-carousel/') ||
+      ext === '.webp' ||
+      ext === '.svg';
+    const cacheHeader = isHashedBundle
+      ? 'public, max-age=31536000, immutable'
+      : isPublicMedia
+        ? 'public, max-age=86400, stale-while-revalidate=604800'
+        : 'no-cache, no-store, must-revalidate';
+    sendFile(res, candidate, cacheHeader);
     return;
   }
 
@@ -88,7 +99,7 @@ const server = http.createServer((req, res) => {
   if (!path.extname(pathname)) {
     const indexPath = path.join(distDir, 'index.html');
     if (fs.existsSync(indexPath)) {
-      sendFile(res, indexPath, false);
+      sendFile(res, indexPath, 'no-cache, no-store, must-revalidate');
       return;
     }
   }
