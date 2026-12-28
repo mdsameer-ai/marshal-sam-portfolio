@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-28T00:00:00.000Z",
+  "profile": {
+    "brandName": "MARSHAL SAM",
+    "versionBadge": "v1.0",
+    "statusPill": "AI & ML • BUILDING IN PUBLIC",
+    "heroIntro": "Hi, I'm Mohammad Sameer — AI/ML Student | Learning Python, ML & DSA Daily.",
+    "heroTagline": "B.Tech CSE (AI & ML) 1st-year engineering student documenting my journey as I build intelligent systems, clean code, and modern digital products.",
+    "aboutBio": "I am Mohammad Sameer, the creator behind MARSHAL SAM — a first-year B.Tech Computer Science & Engineering (AI & ML) student at Bansal Institute of Engineering & Technology, Lucknow. I learn Python, Machine Learning, and Data Structures & Algorithms (DSA) every day. This website is my living engineering lab where I share my real progress, experiments, and software builds from day one.",
+    "aboutImages": [
+      {
+        "id": "about-img-1",
+        "src": "/images/about-neural-lab.jpg",
+        "alt": "Obsidian geometric neural core sculpture with gold circuit veins and cyan volumetric glow",
+        "caption": "Systems Thinking • AI Architecture"
+      },
+      {
+        "id": "about-img-2",
+        "src": "/images/about-code-workspace.jpg",
+        "alt": "Dark obsidian multi-display software engineering workstation illuminated by subtle gold and cyan light",
+        "caption": "Daily Lab • Python, ML & DSA"
+      }
+    ],
+    "resumeEnabled": false,
+    "resumeUrl": ""
+  },
+  "skills": [
+    {
+      "id": "skill-python",
+      "name": "Python",
+      "category": "Languages",
+      "stage": "Practicing Daily",
+      "note": "Core scripting, OOP, and problem solving"
+    },
+    {
+      "id": "skill-c",
+      "name": "C Programming",
+      "category": "Languages",
+      "stage": "Foundations",
+      "note": "Memory fundamentals, pointers, and logic"
+    },
+    {
+      "id": "skill-ml",
+      "name": "Machine Learning",
+      "category": "AI & Data",
+      "stage": "Exploring",
+      "note": "Math intuition, supervised models, and notebooks"
+    },
+    {
+      "id": "skill-kaggle",
+      "name": "Kaggle",
+      "category": "AI & Data",
+      "stage": "Exploring",
+      "note": "Starter datasets and reproducible experiments"
+    },
+    {
+      "id": "skill-ai-tools",
+      "name": "AI Tools & Automation",
+      "category": "AI & Data",
+      "stage": "Practicing Daily",
+      "note": "Research workflows, prompting, and rapid prototyping"
+    },
+    {
+      "id": "skill-dsa",
+      "name": "DSA",
+      "category": "Core CS & Tools",
+      "stage": "Practicing Daily",
+      "note": "Arrays, recursion, complexity analysis, and patterns"
+    },
+    {
+      "id": "skill-git",
+      "name": "Git & GitHub",
+      "category": "Core CS & Tools",
+      "stage": "Foundations",
+      "note": "Branching, commits, and public build logs"
+    },
+    {
+      "id": "skill-web",
+      "name": "HTML / CSS / JS",
+      "category": "Core CS & Tools",
+      "stage": "Foundations",
+      "note": "Interactive interfaces and frontend architecture"
+    }
+  ],
+  "projects": [
+    {
+      "id": "proj-marshal-sam-v1",
+      "title": "MARSHAL SAM — Interactive 3D Portfolio (v1.0)",
+      "category": "Web Apps",
+      "status": "Live",
+      "summary": "A living 3D engineering portfolio built with React, Three.js, Tailwind CSS, and an integrated Owner CMS.",
+      "description": "Designed as a 4-year evolving engineering hub for my B.Tech AI & ML journey. Features a custom Three.js Obsidian, Gold & Cyan Neural Core with graceful WebGL fallback, tactile 3D-tilt glass cards, strict input sanitization, SHA-256 protected owner controls, canvas image compression, and one-click JSON export/import sync.",
+      "techStack": ["React", "TypeScript", "Three.js", "Tailwind CSS", "Framer Motion"],
+      "coverImage": "/images/project-portfolio-3d.jpg",
+      "demoUrl": "",
+      "githubUrl": "https://github.com/mdsameer-ai",
+      "featured": true,
+      "year": "2026"
+    },
+    {
+      "id": "proj-python-ml-lab",
+      "title": "Python & ML Foundations Lab",
+      "category": "AI / ML",
+      "status": "In Progress",
+      "summary": "Daily DSA problem-solving scripts, Python mini-tools, and starter Kaggle notebooks added continuously.",
+      "description": "An open study repository documenting my daily fundamentals across Python, C, and Machine Learning. Includes structured algorithm drills, small CLI utilities, annotated notebook experiments, and clean markdown notes written from first principles as I build toward production AI systems.",
+      "techStack": ["Python", "C", "DSA", "Kaggle", "Jupyter"],
+      "coverImage": "/images/project-python-ml.jpg",
+      "demoUrl": "https://www.kaggle.com/sameer92786",
+      "githubUrl": "https://github.com/mdsameer-ai",
+      "featured": true,
+      "year": "2026"
+    }
+  ],
+  "learningLog": [
+    {
+      "id": "log-2026-12",
+      "dateLabel": "Dec 2026",
+      "title": "Launched MARSHAL SAM v1.0 & Daily Fundamentals Sprint",
+      "details": "Shipped the first edition of my interactive 3D living portfolio while practicing daily Python, C programming, and core DSA fundamentals.",
+      "tag": "Launch"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "mile-btech-2026",
+      "period": "2026 – 2030",
+      "title": "B.Tech CSE (AI & ML)",
+      "organization": "Bansal Institute of Engineering & Technology (AKTU), Lucknow",
+      "description": "First-year undergraduate building strong foundations in computer science, applied mathematics, Python, algorithms, and artificial intelligence.",
+      "type": "Education"
+    }
+  ],
+  "socialLinks": [
+    {
+      "id": "social-github",
+      "label": "GitHub",
+      "handle": "mdsameer-ai",
+      "url": "https://github.com/mdsameer-ai",
+      "icon": "github",
+      "description": "Source code, DSA drills & open builds"
+    },
+    {
+      "id": "social-linkedin",
+      "label": "LinkedIn",
+      "handle": "mdsameer-ai",
+      "url": "https://www.linkedin.com/in/mdsameer-ai",
+      "icon": "linkedin",
+      "description": "Academic & engineering milestones"
+    },
+    {
+      "id": "social-kaggle",
+      "label": "Kaggle",
+      "handle": "sameer92786",
+      "url": "https://www.kaggle.com/sameer92786",
+      "icon": "kaggle",
+      "description": "Datasets & starter ML notebooks"
+    },
+    {
+      "id": "social-x",
+      "label": "X (Twitter)",
+      "handle": "@mdsameer_ai",
+      "url": "https://x.com/mdsameer_ai",
+      "icon": "x",
+      "description": "Daily learning notes & build updates"
+    }
+  ]
+}
