@@ -29,10 +29,9 @@ Do NOT add Instagram, Facebook, YouTube, or any other social channel to the defa
 3. **Kaggle:** `https://www.kaggle.com/sameer92786` (Handle: `sameer92786`)
 4. **X (Twitter):** `https://x.com/mdsameer_ai` (Handle: `@mdsameer_ai`)
 
-## 4. Owner Control Panel Passcode & Security Rules
-- **Default Passcode:** `MARSHAL2027` (strictly single `'L'`).
-- **Hashing:** Compare runtime `crypto.subtle.digest('SHA-256', ...)` against `import.meta.env.VITE_ADMIN_PASS_HASH` (when configured) or the runtime SHA-256 digest of `DEFAULT_ADMIN_PASSCODE` inside `src/utils/security.ts`. Never hardcode a guessed hex hash.
-- **Brute-Force & Session Guards:** Keep 5-attempt / 5-minute lockout with live countdown, 15-minute inactivity auto-lock, and explicit **Lock & Logout**.
+## 4. Owner Control Panel Auth & Security Rules
+- **Cloud Owner Auth (Active on Google Cloud Starter Tier):** Firebase Auth **Google Sign-In** (`signInWithPopup`) restricted exclusively to the verified owner email (`mdsameeransari669@gmail.com`, `email_verified == true`) in both client code and `firestore.rules`.
+- **Database & Rules:** Named Firestore Enterprise database `marshal-sam-db` (`asia-south1`, `--free-tier-limited`). Public read-only access applies solely to non-PII showcase documents (`/portfolio/live` and `/projects/{projectId}`); all mutations require the verified owner with strict schema validation.
 - **Sanitization & Uploads:**
   - Never use `dangerouslySetInnerHTML`, `innerHTML`, or `eval`.
   - Pass every text input through `sanitizeText` and every external link through `sanitizeExternalUrl` (strictly `https://`, with `mailto:` allowed only on `email` social entries).

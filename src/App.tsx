@@ -10,25 +10,40 @@ import { ProjectsShowcase } from './components/ProjectsShowcase';
 import { SkillsRadar } from './components/SkillsRadar';
 import { AdminModal } from './components/admin/AdminModal';
 import {
-  loadPortfolioData,
-  resetPortfolioData,
-  savePortfolioData,
+  fetchLivePortfolioData,
+  getDefaultPortfolioData,
+  resetCloudPortfolioToDefault,
+  savePortfolioToCloud,
 } from './services/portfolioStore';
 import type { PortfolioData } from './types/portfolio';
 
 export function App() {
-  const [data, setData] = useState<PortfolioData>(() => loadPortfolioData());
+  const [data, setData] = useState<PortfolioData>(() => getDefaultPortfolioData());
   const [adminOpen, setAdminOpen] = useState(false);
 
-  const handleSaveData = useCallback((next: PortfolioData) => {
-    const persisted = savePortfolioData(next);
-    setData(persisted);
+  // Hydrate live public showcase content once on mount; gracefully retains seed data if empty/offline.
+  useEffect(() => {
+    let active = true;
+    void fetchLivePortfolioData().then((live) => {
+      if (active) setData(live);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handleResetDefault = useCallback(() => {
-    const restored = resetPortfolioData();
+  const handleSaveData = useCallback(
+    async (next: PortfolioData) => {
+      const persisted = await savePortfolioToCloud(data, next);
+      setData(persisted);
+    },
+    [data],
+  );
+
+  const handleResetDefault = useCallback(async () => {
+    const restored = await resetCloudPortfolioToDefault(data);
     setData(restored);
-  }, []);
+  }, [data]);
 
   // Global shortcut: Ctrl + Shift + A (also Cmd + Shift + A on macOS)
   useEffect(() => {

@@ -1,0 +1,147 @@
+{
+  "entities": {
+    "PortfolioDocument": {
+      "title": "Portfolio Document",
+      "description": "Public showcase profile, skills, learning log, milestones, and verified social links managed exclusively by the portfolio owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the portfolio owner.",
+          "maxLength": 128
+        },
+        "schemaVersion": {
+          "type": "number",
+          "description": "Schema version identifier (always 1)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO timestamp or Firestore server timestamp of the last owner edit."
+        },
+        "profile": {
+          "type": "object",
+          "description": "Brand metadata, hero intro, bio, visuals, and resume toggle settings."
+        },
+        "skills": {
+          "type": "array",
+          "description": "Skill entries with learning-stage labels (max 60)."
+        },
+        "learningLog": {
+          "type": "array",
+          "description": "Dated learning log updates (max 80)."
+        },
+        "milestones": {
+          "type": "array",
+          "description": "Academic and engineering milestones (max 40)."
+        },
+        "socialLinks": {
+          "type": "array",
+          "description": "Verified public profile links (max 20)."
+        }
+      },
+      "required": [
+        "ownerId",
+        "schemaVersion",
+        "updatedAt",
+        "profile",
+        "skills",
+        "learningLog",
+        "milestones",
+        "socialLinks"
+      ]
+    },
+    "ProjectDocument": {
+      "title": "Project Document",
+      "description": "Individual project or experiment showcased in the portfolio grid and detail modal.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "pattern": "^(AI / ML|Web Apps|Python|DSA)$"
+        },
+        "status": {
+          "type": "string",
+          "pattern": "^(Live|In Progress|Archived)$"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 220
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "techStack": {
+          "type": "array",
+          "description": "Up to 12 concise tech tags."
+        },
+        "coverImage": {
+          "type": "string",
+          "maxLength": 400000
+        },
+        "demoUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "githubUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "year": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Firestore server timestamp recorded on create."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Firestore server timestamp recorded on every write."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "category",
+        "status",
+        "summary",
+        "description",
+        "techStack",
+        "coverImage",
+        "demoUrl",
+        "githubUrl",
+        "featured",
+        "year",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/portfolio/{docId}": {
+      "schema": "PortfolioDocument",
+      "description": "Singleton public portfolio document (docId == 'live'); writable strictly by the verified owner."
+    },
+    "/projects/{projectId}": {
+      "schema": "ProjectDocument",
+      "description": "Publicly viewable portfolio project records; writable strictly by the verified owner."
+    }
+  }
+}

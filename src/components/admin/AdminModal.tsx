@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import {
   Download,
+  ExternalLink,
   Lock,
   LogOut,
   RotateCcw,
@@ -9,19 +11,17 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type { PortfolioData } from '../../types/portfolio';
 import {
-  INACTIVITY_TIMEOUT_MS,
-  MAX_FAILED_ATTEMPTS,
-  clearLockoutState,
-  getLockoutState,
-  recordFailedAttempt,
-  verifyAdminPasscode,
-} from '../../utils/security';
+  OWNER_EMAIL,
+  auth,
+  getStandaloneBrowserUrl,
+  googleProvider,
+} from '../../lib/firebase';
 import {
   exportPortfolioJson,
-  importPortfolioJson,
+  parsePortfolioJsonFile,
 } from '../../services/portfolioStore';
+import type { PortfolioData } from '../../types/portfolio';
 import { ProfileResumeTab } from './ProfileResumeTab';
 import { ProjectsTab } from './ProjectsTab';
 import { SkillsLogTab } from './SkillsLogTab';
@@ -33,8 +33,8 @@ interface AdminModalProps {
   open: boolean;
   data: PortfolioData;
   onClose: () => void;
-  onSaveData: (next: PortfolioData) => void;
-  onResetDefault: () => void;
+  onSaveData: (next: PortfolioData) => Promise<void>;
+  onResetDefault: () => Promise<void>;
 }
 
 const TABS: Array<{ id: AdminTab; label: string }> = [
@@ -44,13 +44,6 @@ const TABS: Array<{ id: AdminTab; label: string }> = [
   { id: 'social', label: 'Social Links' },
 ];
 
-function formatCountdown(ms: number): string {
-  const totalSec = Math.max(0, Math.ceil(ms / 1000));
-  const min = Math.floor(totalSec / 60);
-  const sec = totalSec % 60;
-  return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
-}
-
 export function AdminModal({
   open,
   data,
@@ -58,96 +51,42 @@ export function AdminModal({
   onSaveData,
   onResetDefault,
 }: AdminModalProps) {
-  const [authenticated, setAuthenticated] = useState(false);
-  const [passcode, setPasscode] = useState('');
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState('');
-  const [verifying, setVerifying] = useState(false);
+  const [showBrowserFallback, setShowBrowserFallback] = useState(
+    () => typeof window !== 'undefined' && window.self !== window.top,
+  );
   const [activeTab, setActiveTab] = useState<AdminTab>('projects');
   const [toast, setToast] = useState<{ msg: string; tone: 'ok' | 'err' } | null>(
     null,
   );
   const [confirmReset, setConfirmReset] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  const [lockedUntil, setLockedUntil] = useState<number | null>(
-    () => getLockoutState().lockedUntil,
-  );
-  const [remainingLockMs, setRemainingLockMs] = useState<number>(() => {
-    const until = getLockoutState().lockedUntil;
-    return until ? Math.max(0, until - Date.now()) : 0;
-  });
-
-  const lastActivityRef = useRef<number>(0);
-  const [sessionRemainingMs, setSessionRemainingMs] = useState(
-    INACTIVITY_TIMEOUT_MS,
+  const isVerifiedOwner = Boolean(
+    user && user.email === OWNER_EMAIL && user.emailVerified,
   );
 
   const notify = useCallback((msg: string, tone: 'ok' | 'err' = 'ok') => {
     setToast({ msg, tone });
   }, []);
 
-  const lockAndLogout = useCallback(
-    (reason?: string) => {
-      setAuthenticated(false);
-      setPasscode('');
-      setConfirmReset(false);
-      if (reason) setAuthError(reason);
-    },
-    [],
-  );
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setAuthReady(true);
+    });
+    return () => unsub();
+  }, []);
 
-  // Sync toast dismissal
   useEffect(() => {
     if (!toast) return;
-    const t = window.setTimeout(() => setToast(null), 4000);
+    const t = window.setTimeout(() => setToast(null), 4500);
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  // Countdown tick for failed-login lockout
-  useEffect(() => {
-    if (!lockedUntil) return;
-    const id = window.setInterval(() => {
-      const left = lockedUntil - Date.now();
-      if (left <= 0) {
-        clearLockoutState();
-        setLockedUntil(null);
-        setRemainingLockMs(0);
-        setAuthError('');
-      } else {
-        setRemainingLockMs(left);
-      }
-    }, 500);
-    return () => window.clearInterval(id);
-  }, [lockedUntil]);
-
-  // 15-minute inactivity auto-lock while authenticated
-  useEffect(() => {
-    if (!authenticated || !open) return;
-    lastActivityRef.current = Date.now();
-
-    const bumpActivity = () => {
-      lastActivityRef.current = Date.now();
-    };
-
-    window.addEventListener('pointerdown', bumpActivity, { passive: true });
-    window.addEventListener('keydown', bumpActivity, { passive: true });
-
-    const interval = window.setInterval(() => {
-      const elapsed = Date.now() - lastActivityRef.current;
-      const left = Math.max(0, INACTIVITY_TIMEOUT_MS - elapsed);
-      setSessionRemainingMs(left);
-      if (left <= 0) {
-        lockAndLogout('Session auto-locked after 15 minutes of inactivity.');
-      }
-    }, 1000);
-
-    return () => {
-      window.removeEventListener('pointerdown', bumpActivity);
-      window.removeEventListener('keydown', bumpActivity);
-      window.clearInterval(interval);
-    };
-  }, [authenticated, open, lockAndLogout]);
-
-  // Close with Escape
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -157,54 +96,76 @@ export function AdminModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const guard = getLockoutState();
-    if (guard.lockedUntil && guard.lockedUntil > Date.now()) {
-      setLockedUntil(guard.lockedUntil);
-      setRemainingLockMs(guard.lockedUntil - Date.now());
-      return;
-    }
-
-    setVerifying(true);
+  const handleGoogleSignIn = async () => {
+    setSigningIn(true);
     setAuthError('');
     try {
-      const valid = await verifyAdminPasscode(passcode);
-      if (valid) {
-        clearLockoutState();
-        setLockedUntil(null);
-        setRemainingLockMs(0);
-        setPasscode('');
-        lastActivityRef.current = Date.now();
-        setSessionRemainingMs(INACTIVITY_TIMEOUT_MS);
-        setAuthenticated(true);
-        notify('Owner Control Panel unlocked.');
-      } else {
-        const next = recordFailedAttempt();
-        if (next.lockedUntil) {
-          setLockedUntil(next.lockedUntil);
-          setRemainingLockMs(next.lockedUntil - Date.now());
-          setAuthError('Too many failed attempts. Locked for 5 minutes.');
-        } else {
-          const attemptsLeft = MAX_FAILED_ATTEMPTS - next.failedAttempts;
-          setAuthError(
-            `Invalid passcode. ${attemptsLeft} attempt${attemptsLeft === 1 ? '' : 's'} remaining.`,
-          );
-        }
-        setPasscode('');
+      const standaloneUrl = new URL(window.location.href);
+      if (standaloneUrl.hostname === '127.0.0.1') {
+        standaloneUrl.hostname = 'localhost';
+        window.location.replace(standaloneUrl.toString());
+        return;
       }
+
+      const credential = await signInWithPopup(auth, googleProvider);
+      if (
+        credential.user.email !== OWNER_EMAIL ||
+        !credential.user.emailVerified
+      ) {
+        setAuthError(
+          `Signed in as ${credential.user.email ?? 'unknown account'}, which is not the authorized portfolio owner.`,
+        );
+        return;
+      }
+      notify('Owner Control Panel unlocked.');
     } catch (err) {
+      const code =
+        err && typeof err === 'object' && 'code' in err
+          ? String((err as { code?: unknown }).code)
+          : '';
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request' ||
+        code === 'auth/unauthorized-domain'
+      ) {
+        setShowBrowserFallback(true);
+      }
       setAuthError(
-        err instanceof Error ? err.message : 'Passcode verification failed.',
+        code === 'auth/unauthorized-domain'
+          ? 'This preview domain is still authorizing Google Sign-In. Open in a new browser tab or reload in a moment.'
+          : err instanceof Error
+            ? err.message
+            : 'Google Sign-In failed.',
       );
     } finally {
-      setVerifying(false);
+      setSigningIn(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await signOut(auth);
+    setConfirmReset(false);
+    setAuthError('');
+  };
+
+  const persist = async (next: PortfolioData) => {
+    setSaving(true);
+    try {
+      await onSaveData(next);
+    } catch (err) {
+      notify(
+        err instanceof Error ? err.message : 'Unable to save changes right now.',
+        'err',
+      );
+    } finally {
+      setSaving(false);
     }
   };
 
   const handleExport = () => {
     exportPortfolioJson(data);
-    notify('Exported portfolioData.json — commit it to src/data/ to publish permanently.');
+    notify('Exported portfolioData.json backup.');
   };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -212,21 +173,26 @@ export function AdminModal({
     e.target.value = '';
     if (!file) return;
     try {
-      const imported = await importPortfolioJson(file);
-      onSaveData(imported);
-      notify('Imported and validated portfolio JSON successfully.');
+      const parsed = await parsePortfolioJsonFile(file);
+      await persist(parsed);
+      notify('Imported and saved portfolio JSON.');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Import failed.', 'err');
     }
   };
 
-  const handleConfirmReset = () => {
-    onResetDefault();
-    setConfirmReset(false);
-    notify('Reset local preview back to default portfolioData.json.');
+  const handleConfirmReset = async () => {
+    setSaving(true);
+    try {
+      await onResetDefault();
+      setConfirmReset(false);
+      notify('Reset portfolio back to defaults.');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Reset failed.', 'err');
+    } finally {
+      setSaving(false);
+    }
   };
-
-  const isLockedOut = Boolean(lockedUntil && remainingLockMs > 0);
 
   return (
     <AnimatePresence>
@@ -254,7 +220,7 @@ export function AdminModal({
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#05070D]/70 px-5 py-4 sm:px-6">
               <div className="flex items-center gap-3">
                 <div className="glass-subtle flex h-9 w-9 items-center justify-center rounded-xl text-[#D4AF37]">
-                  {authenticated ? (
+                  {isVerifiedOwner ? (
                     <ShieldCheck className="h-4.5 w-4.5" />
                   ) : (
                     <Lock className="h-4.5 w-4.5" />
@@ -268,23 +234,23 @@ export function AdminModal({
                     Owner Control Panel
                   </h2>
                   <p className="font-mono text-[10px] tracking-wider text-[#94A3B8] uppercase">
-                    {authenticated
-                      ? `MARSHAL SAM CMS • Auto-lock ${formatCountdown(sessionRemainingMs)}`
-                      : 'SHA-256 Protected Access'}
+                    {isVerifiedOwner
+                      ? `MARSHAL SAM CMS • ${saving ? 'Saving...' : 'Synced'}`
+                      : 'Protected Owner Sign-In'}
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
-                {authenticated && (
+                {user && (
                   <button
                     type="button"
                     id="owner-logout-btn"
-                    onClick={() => lockAndLogout()}
+                    onClick={handleSignOut}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-1.5 font-mono text-[11px] text-rose-200 transition-colors hover:border-rose-400/60"
                   >
                     <LogOut className="h-3.5 w-3.5" />
-                    <span>Lock &amp; Logout</span>
+                    <span>Sign Out</span>
                   </button>
                 )}
                 <button
@@ -299,80 +265,65 @@ export function AdminModal({
               </div>
             </div>
 
-            {/* Body */}
-            {!authenticated ? (
+            {!isVerifiedOwner ? (
               <div className="flex flex-col items-center justify-center px-6 py-14">
-                <form
-                  onSubmit={handleLogin}
-                  className="w-full max-w-sm space-y-5 rounded-2xl border border-white/10 bg-white/[0.025] p-6 sm:p-7"
-                >
-                  <div className="text-center">
+                <div className="w-full max-w-sm space-y-5 rounded-2xl border border-white/10 bg-white/[0.025] p-6 text-center sm:p-7">
+                  <div>
                     <p className="font-mono text-[11px] tracking-[0.2em] text-[#D4AF37] uppercase">
                       MARSHAL SAM
                     </p>
                     <h3 className="mt-1 font-display text-xl font-semibold text-[#F8FAFC]">
-                      Enter Owner Passcode
+                      Owner Verification
                     </h3>
-                    <p className="mt-1.5 text-xs text-[#94A3B8]">
-                      Verified at runtime via SHA-256. 5 failed attempts trigger a
-                      5-minute lockout.
+                    <p className="mt-2 text-xs leading-relaxed text-[#94A3B8]">
+                      Sign in with your verified Google account to edit projects,
+                      skills, learning logs, resume visibility, and social channels.
                     </p>
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor="owner-passcode-input"
-                      className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-[#94A3B8]"
-                    >
-                      Passcode
-                    </label>
-                    <input
-                      id="owner-passcode-input"
-                      type="password"
-                      autoComplete="off"
-                      disabled={isLockedOut || verifying}
-                      value={passcode}
-                      onChange={(e) => setPasscode(e.target.value)}
-                      placeholder="Enter passcode..."
-                      className="w-full rounded-xl border border-white/15 bg-[#05070D]/90 px-4 py-3 font-mono text-sm tracking-widest text-[#F8FAFC] placeholder-[#64748B] focus:border-[#D4AF37]/70 focus:outline-none focus:ring-1 focus:ring-[#D4AF37]/40 disabled:opacity-50"
-                      required
-                    />
-                  </div>
-
-                  {isLockedOut && (
-                    <div
-                      role="alert"
-                      className="rounded-xl border border-rose-400/35 bg-rose-500/10 px-4 py-3 text-center font-mono text-xs text-rose-200"
-                    >
-                      Temporarily locked. Try again in{' '}
-                      <span className="font-semibold text-[#F8FAFC]">
-                        {formatCountdown(remainingLockMs)}
-                      </span>
-                    </div>
-                  )}
-
-                  {authError && !isLockedOut && (
+                  {authError && (
                     <p
                       role="alert"
-                      className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-3.5 py-2.5 text-center text-xs text-amber-200"
+                      className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200"
                     >
                       {authError}
                     </p>
                   )}
 
+                  {user && !isVerifiedOwner && (
+                    <p className="font-mono text-[11px] text-[#94A3B8]">
+                      Currently signed in as {user.email}. Switch to the owner
+                      Google account to unlock editing.
+                    </p>
+                  )}
+
                   <button
-                    type="submit"
-                    id="owner-unlock-btn"
-                    disabled={isLockedOut || verifying}
-                    className="gold-btn w-full rounded-xl px-5 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-45"
+                    type="button"
+                    id="owner-google-signin-btn"
+                    disabled={!authReady || signingIn}
+                    onClick={handleGoogleSignIn}
+                    className="gold-btn inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {verifying ? 'Verifying...' : 'Unlock Control Panel'}
+                    <span>
+                      {signingIn ? 'Opening Google Sign-In...' : 'Sign in with Google'}
+                    </span>
                   </button>
-                </form>
+
+                  {showBrowserFallback && (
+                    <a
+                      href={getStandaloneBrowserUrl()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-1.5 font-mono text-xs text-[#38BDF8] underline-offset-4 hover:underline"
+                    >
+                      <span>Open in Browser to Sign In</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                </div>
               </div>
             ) : (
               <>
-                {/* Toolbar */}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-white/[0.02] px-5 py-3 sm:px-6">
                   <div className="flex flex-wrap gap-1.5" role="tablist">
                     {TABS.map((tab) => (
@@ -465,7 +416,7 @@ export function AdminModal({
                   {activeTab === 'projects' && (
                     <ProjectsTab
                       projects={data.projects}
-                      onChange={(projects) => onSaveData({ ...data, projects })}
+                      onChange={(projects) => void persist({ ...data, projects })}
                       onNotify={notify}
                     />
                   )}
@@ -474,12 +425,12 @@ export function AdminModal({
                       skills={data.skills}
                       learningLog={data.learningLog}
                       milestones={data.milestones}
-                      onChangeSkills={(skills) => onSaveData({ ...data, skills })}
+                      onChangeSkills={(skills) => void persist({ ...data, skills })}
                       onChangeLog={(learningLog) =>
-                        onSaveData({ ...data, learningLog })
+                        void persist({ ...data, learningLog })
                       }
                       onChangeMilestones={(milestones) =>
-                        onSaveData({ ...data, milestones })
+                        void persist({ ...data, milestones })
                       }
                       onNotify={notify}
                     />
@@ -487,7 +438,7 @@ export function AdminModal({
                   {activeTab === 'profile' && (
                     <ProfileResumeTab
                       profile={data.profile}
-                      onChange={(profile) => onSaveData({ ...data, profile })}
+                      onChange={(profile) => void persist({ ...data, profile })}
                       onNotify={notify}
                     />
                   )}
@@ -495,7 +446,7 @@ export function AdminModal({
                     <SocialLinksTab
                       socialLinks={data.socialLinks}
                       onChange={(socialLinks) =>
-                        onSaveData({ ...data, socialLinks })
+                        void persist({ ...data, socialLinks })
                       }
                       onNotify={notify}
                     />

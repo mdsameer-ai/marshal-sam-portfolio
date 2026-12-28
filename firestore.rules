@@ -1,0 +1,216 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// 1. Collection /portfolio/{docId} (public singleton docId == 'live')
+//    - ownerId: string (required, immutable, == request.auth.uid on create, size <= 128)
+//    - schemaVersion: number (required, == 1)
+//    - updatedAt: timestamp (required)
+//    - profile: map (required, exact keys: brandName, versionBadge, statusPill, heroIntro, heroTagline, aboutBio, aboutImages, resumeEnabled, resumeUrl)
+//    - skills: list (required, size <= 60)
+//    - learningLog: list (required, size <= 80)
+//    - milestones: list (required, size <= 40)
+//    - socialLinks: list (required, size <= 20)
+// 2. Collection /projects/{projectId}
+//    - ownerId: string (required, immutable, == request.auth.uid on create, size <= 128)
+//    - title: string (required, size 1..120)
+//    - category: string (required, in ['AI / ML', 'Web Apps', 'Python', 'DSA'])
+//    - status: string (required, in ['Live', 'In Progress', 'Archived'])
+//    - summary: string (required, size <= 220)
+//    - description: string (required, size <= 2000)
+//    - techStack: list (required, size <= 12)
+//    - coverImage: string (required, size <= 400000, empty or https:// or /images/ or safe raster data URI)
+//    - demoUrl: string (required, size <= 1000, empty or https://)
+//    - githubUrl: string (required, size <= 1000, empty or https://)
+//    - featured: bool (required)
+//    - year: string (required, size <= 12)
+//    - sortOrder: number (required, >= 0)
+//    - createdAt: timestamp (required, immutable)
+//    - updatedAt: timestamp (required)
+//
+// Access Matrix:
+// - /portfolio/live -> get: public showcase visitors (intentionally public portfolio, no PII); list: denied; create/update: bootstrapped verified owner (mdsameeransari669@gmail.com) with schema validation; delete: denied
+// - /projects/{projectId} -> get/list: public showcase visitors (intentionally public project catalog, no PII); create/update/delete: bootstrapped verified owner (mdsameeransari669@gmail.com) with schema validation and immutable ownerId/createdAt
+// - All other paths -> denied
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'mdsameeransari669@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isEmptyOrHttpsUrl(url) {
+      return url is string
+        && url.size() <= 1000
+        && (url == '' || url.matches('^https://.*'));
+    }
+
+    function isSafeCoverImage(src) {
+      return src is string
+        && src.size() <= 400000
+        && (
+          src == ''
+          || src.matches('^/images/[a-zA-Z0-9._-]+[.](jpg|jpeg|png|webp)$')
+          || src.matches('^https://.*')
+          || src.matches('^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$')
+        );
+    }
+
+    function isValidProfile(profile) {
+      return profile is map
+        && profile.keys().hasAll([
+          'brandName',
+          'versionBadge',
+          'statusPill',
+          'heroIntro',
+          'heroTagline',
+          'aboutBio',
+          'aboutImages',
+          'resumeEnabled',
+          'resumeUrl'
+        ])
+        && profile.keys().hasOnly([
+          'brandName',
+          'versionBadge',
+          'statusPill',
+          'heroIntro',
+          'heroTagline',
+          'aboutBio',
+          'aboutImages',
+          'resumeEnabled',
+          'resumeUrl'
+        ])
+        && profile.brandName == 'MARSHAL SAM'
+        && profile.versionBadge is string && profile.versionBadge.size() >= 1 && profile.versionBadge.size() <= 16
+        && profile.statusPill is string && profile.statusPill.size() <= 64
+        && profile.heroIntro is string && profile.heroIntro.size() <= 180
+        && profile.heroTagline is string && profile.heroTagline.size() <= 320
+        && profile.aboutBio is string && profile.aboutBio.size() <= 1600
+        && profile.aboutImages is list && profile.aboutImages.size() <= 4
+        && profile.resumeEnabled is bool
+        && isEmptyOrHttpsUrl(profile.resumeUrl);
+    }
+
+    function isValidPortfolio(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'schemaVersion',
+          'updatedAt',
+          'profile',
+          'skills',
+          'learningLog',
+          'milestones',
+          'socialLinks'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'schemaVersion',
+          'updatedAt',
+          'profile',
+          'skills',
+          'learningLog',
+          'milestones',
+          'socialLinks'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.schemaVersion is int && data.schemaVersion == 1
+        && data.updatedAt is timestamp
+        && isValidProfile(data.profile)
+        && data.skills is list && data.skills.size() <= 60
+        && data.learningLog is list && data.learningLog.size() <= 80
+        && data.milestones is list && data.milestones.size() <= 40
+        && data.socialLinks is list && data.socialLinks.size() <= 20;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'title',
+          'category',
+          'status',
+          'summary',
+          'description',
+          'techStack',
+          'coverImage',
+          'demoUrl',
+          'githubUrl',
+          'featured',
+          'year',
+          'sortOrder',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'title',
+          'category',
+          'status',
+          'summary',
+          'description',
+          'techStack',
+          'coverImage',
+          'demoUrl',
+          'githubUrl',
+          'featured',
+          'year',
+          'sortOrder',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category in ['AI / ML', 'Web Apps', 'Python', 'DSA']
+        && data.status in ['Live', 'In Progress', 'Archived']
+        && data.summary is string && data.summary.size() <= 220
+        && data.description is string && data.description.size() <= 2000
+        && data.techStack is list && data.techStack.size() <= 12
+        && isSafeCoverImage(data.coverImage)
+        && isEmptyOrHttpsUrl(data.demoUrl)
+        && isEmptyOrHttpsUrl(data.githubUrl)
+        && data.featured is bool
+        && data.year is string && data.year.size() <= 12
+        && data.sortOrder is number && data.sortOrder >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /portfolio/{docId} {
+      allow get: if docId == 'live' || isAdmin();
+      allow list: if false;
+      allow create: if isAdmin()
+        && docId == 'live'
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidPortfolio(request.resource.data);
+      allow update: if isAdmin()
+        && docId == 'live'
+        && areImmutableFieldsUnchanged(['ownerId'])
+        && isValidPortfolio(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /projects/{projectId} {
+      allow get, list: if true;
+      allow create: if isAdmin()
+        && projectId.size() >= 1 && projectId.size() <= 80
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidProject(request.resource.data);
+      allow update: if isAdmin()
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidProject(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

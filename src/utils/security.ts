@@ -12,13 +12,6 @@ import type {
   SocialPlatformIcon,
 } from '../types/portfolio';
 
-export const DEFAULT_ADMIN_PASSCODE = 'MARSHAL2027';
-export const MAX_FAILED_ATTEMPTS = 5;
-export const LOCKOUT_DURATION_MS = 5 * 60 * 1000;
-export const INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000;
-
-const LOCKOUT_STORAGE_KEY = 'marshal_sam_auth_guard_v1';
-
 const VALID_SKILL_CATEGORIES: readonly SkillCategory[] = [
   'Languages',
   'AI & Data',
@@ -65,103 +58,9 @@ const VALID_SOCIAL_ICONS: readonly SocialPlatformIcon[] = [
   'email',
 ];
 
-const HEX_SHA256_REGEX = /^[a-f0-9]{64}$/;
 const LOCAL_IMAGE_REGEX = /^\/images\/[a-zA-Z0-9._-]+\.(?:jpg|jpeg|png|webp)$/;
 const DATA_IMAGE_REGEX = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 const SAFE_EMAIL_REGEX = /^mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
-
-export interface LockoutState {
-  failedAttempts: number;
-  lockedUntil: number | null;
-}
-
-export async function sha256Hex(value: string): Promise<string> {
-  if (!globalThis.crypto?.subtle) {
-    throw new Error('Secure hashing is unavailable in this browser context.');
-  }
-  const encoded = new TextEncoder().encode(value);
-  const digest = await globalThis.crypto.subtle.digest('SHA-256', encoded);
-  return Array.from(new Uint8Array(digest))
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
-}
-
-function timingSafeEqualHex(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  }
-  return diff === 0;
-}
-
-export async function verifyAdminPasscode(input: string): Promise<boolean> {
-  const normalized = input.trim();
-  if (!normalized || normalized.length > 128) return false;
-
-  const inputHash = await sha256Hex(normalized);
-  const configuredHash = (
-    import.meta.env.VITE_ADMIN_PASS_HASH as string | undefined
-  )
-    ?.trim()
-    .toLowerCase();
-
-  const expectedHash =
-    configuredHash && HEX_SHA256_REGEX.test(configuredHash)
-      ? configuredHash
-      : await sha256Hex(DEFAULT_ADMIN_PASSCODE);
-
-  return timingSafeEqualHex(inputHash, expectedHash);
-}
-
-export function getLockoutState(): LockoutState {
-  try {
-    const raw = localStorage.getItem(LOCKOUT_STORAGE_KEY);
-    if (!raw) return { failedAttempts: 0, lockedUntil: null };
-    const parsed = JSON.parse(raw) as Partial<LockoutState>;
-    const failedAttempts =
-      typeof parsed.failedAttempts === 'number' && Number.isFinite(parsed.failedAttempts)
-        ? Math.max(0, Math.floor(parsed.failedAttempts))
-        : 0;
-    const lockedUntil =
-      typeof parsed.lockedUntil === 'number' && Number.isFinite(parsed.lockedUntil)
-        ? parsed.lockedUntil
-        : null;
-
-    if (lockedUntil && lockedUntil <= Date.now()) {
-      clearLockoutState();
-      return { failedAttempts: 0, lockedUntil: null };
-    }
-    return { failedAttempts, lockedUntil };
-  } catch {
-    return { failedAttempts: 0, lockedUntil: null };
-  }
-}
-
-export function recordFailedAttempt(): LockoutState {
-  const current = getLockoutState();
-  const nextAttempts = current.failedAttempts + 1;
-  const lockedUntil =
-    nextAttempts >= MAX_FAILED_ATTEMPTS ? Date.now() + LOCKOUT_DURATION_MS : null;
-  const nextState: LockoutState = {
-    failedAttempts: nextAttempts,
-    lockedUntil,
-  };
-  try {
-    localStorage.setItem(LOCKOUT_STORAGE_KEY, JSON.stringify(nextState));
-  } catch {
-    // Ignore storage quota issues for lockout persistence.
-  }
-  return nextState;
-}
-
-export function clearLockoutState(): void {
-  try {
-    localStorage.removeItem(LOCKOUT_STORAGE_KEY);
-  } catch {
-    // Ignore storage errors.
-  }
-}
 
 export function sanitizeText(
   value: unknown,
@@ -214,10 +113,10 @@ export function sanitizeExternalUrl(raw: unknown, allowMailto = false): string {
 export function sanitizeImageSrc(raw: unknown): string {
   if (typeof raw !== 'string') return '';
   const trimmed = raw.trim();
-  if (!trimmed) return '';
+  if (!trimmed || trimmed.length > 400_000) return '';
 
   if (LOCAL_IMAGE_REGEX.test(trimmed)) return trimmed;
-  if (DATA_IMAGE_REGEX.test(trimmed) && trimmed.length <= 1_500_000) return trimmed;
+  if (DATA_IMAGE_REGEX.test(trimmed)) return trimmed;
 
   return sanitizeExternalUrl(trimmed, false);
 }
@@ -245,12 +144,13 @@ export function sanitizeSkill(raw: unknown): SkillItem | null {
   const obj = raw as Record<string, unknown>;
   const name = sanitizeText(obj.name, 60);
   if (!name) return null;
+  const note = sanitizeText(obj.note, 140);
   return {
     id: sanitizeText(obj.id, 60) || createSafeId('skill'),
     name,
     category: asEnum(obj.category, VALID_SKILL_CATEGORIES, 'Core CS & Tools'),
     stage: asEnum(obj.stage, VALID_SKILL_STAGES, 'Exploring'),
-    note: sanitizeText(obj.note, 140) || undefined,
+    ...(note ? { note } : {}),
   };
 }
 
@@ -268,7 +168,7 @@ export function sanitizeProject(raw: unknown): ProjectItem | null {
     : [];
 
   return {
-    id: sanitizeText(obj.id, 60) || createSafeId('proj'),
+    id: sanitizeText(obj.id, 80) || createSafeId('proj'),
     title,
     category: asEnum(obj.category, VALID_PROJECT_CATEGORIES, 'Web Apps'),
     status: asEnum(obj.status, VALID_PROJECT_STATUSES, 'In Progress'),
@@ -288,12 +188,13 @@ export function sanitizeLogEntry(raw: unknown): LearningLogEntry | null {
   const obj = raw as Record<string, unknown>;
   const title = sanitizeText(obj.title, 120);
   if (!title) return null;
+  const tag = sanitizeText(obj.tag, 28);
   return {
     id: sanitizeText(obj.id, 60) || createSafeId('log'),
     dateLabel: sanitizeText(obj.dateLabel, 32) || 'Dec 2026',
     title,
     details: sanitizeText(obj.details, 600, true),
-    tag: sanitizeText(obj.tag, 28) || undefined,
+    ...(tag ? { tag } : {}),
   };
 }
 
@@ -319,13 +220,14 @@ export function sanitizeSocialLink(raw: unknown): SocialLinkItem | null {
   const icon = asEnum(obj.icon, VALID_SOCIAL_ICONS, 'website');
   const url = sanitizeExternalUrl(obj.url, icon === 'email');
   if (!label || !url) return null;
+  const description = sanitizeText(obj.description, 100);
   return {
     id: sanitizeText(obj.id, 60) || createSafeId('social'),
     label,
     handle: sanitizeText(obj.handle, 80),
     url,
     icon,
-    description: sanitizeText(obj.description, 100) || undefined,
+    ...(description ? { description } : {}),
   };
 }
 
@@ -380,12 +282,18 @@ export function sanitizePortfolioData(
     ? obj.socialLinks.map(sanitizeSocialLink).filter((s): s is SocialLinkItem => Boolean(s)).slice(0, 20)
     : fallback.socialLinks;
 
+  const updatedAtRaw = obj.updatedAt;
+  const updatedAt =
+    typeof updatedAtRaw === 'string' && !Number.isNaN(Date.parse(updatedAtRaw))
+      ? updatedAtRaw
+      : updatedAtRaw && typeof updatedAtRaw === 'object' && 'toDate' in updatedAtRaw &&
+          typeof (updatedAtRaw as { toDate: () => Date }).toDate === 'function'
+        ? (updatedAtRaw as { toDate: () => Date }).toDate().toISOString()
+        : new Date().toISOString();
+
   return {
     schemaVersion: 1,
-    updatedAt:
-      typeof obj.updatedAt === 'string' && !Number.isNaN(Date.parse(obj.updatedAt))
-        ? obj.updatedAt
-        : new Date().toISOString(),
+    updatedAt,
     profile: {
       brandName: 'MARSHAL SAM',
       versionBadge: sanitizeText(profileRaw.versionBadge, 16) || fallback.profile.versionBadge,
