@@ -1,75 +1,92 @@
-# React + TypeScript + Vite
+# MARSHAL SAM — Interactive 3D AI & ML Portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+An interactive 3D engineering portfolio built for **Mohammad Sameer**, a B.Tech CSE (AI & ML) student at **Bansal Institute of Engineering & Technology (AKTU), Lucknow**. Designed as a living lab to showcase AI/ML learning progress, full-stack experiments, and software builds from day one.
 
-Currently, two official plugins are available:
+**Live Website:** [https://marshal-sam.cloud.run/](https://marshal-sam.cloud.run/)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+![React](https://img.shields.io/badge/React-050810?style=for-the-badge&logo=react&logoColor=00F0FF)
+![TypeScript](https://img.shields.io/badge/TypeScript-050810?style=for-the-badge&logo=typescript&logoColor=3178C6)
+![Three.js](https://img.shields.io/badge/Three.js-050810?style=for-the-badge&logo=threedotjs&logoColor=F8FAFC)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-050810?style=for-the-badge&logo=tailwindcss&logoColor=00F0FF)
+![Framer Motion](https://img.shields.io/badge/Framer_Motion-050810?style=for-the-badge&logo=framer&logoColor=F5B942)
+![Vite](https://img.shields.io/badge/Vite-050810?style=for-the-badge&logo=vite&logoColor=F5B942)
 
-## React Compiler
+---
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Key Features
 
-## Expanding the ESLint configuration
+- **Interactive 3D Visuals & Animations:** Built with **Three.js** and **Framer Motion** (spring physics, spotlight cursor-tracking borders, interactive neural-node canvas, and `prefers-reduced-motion` support).
+- **Server-Side AI Command Palette (`Cmd/Ctrl + K`):** Conversational AI chat assistant powered by the **Gemini API** through a dedicated server-side `/api/chat` route (defaulting to `gemini-3.5-flash-lite`), keeping API keys strictly off the client bundle. Includes quick-prompt instant cards, multi-turn session history, clear-chat reset, per-IP rate limiting, and a safe offline fallback if the API key is not configured.
+- **Modern AI-Native Bento Architecture:** Responsive, dark obsidian glassmorphic grid (`#050810` void surface, `#00F0FF` electric cyan, `#F5B942` warm gold) featuring About, Live Learning Lab progress tracks, Featured Builds modals, and an interactive Tech Stack Matrix.
+- **Connect Hub with One-Click Copy Email:** Direct social links alongside a `mailto:` link, labeled **Copy Email** button, and instant toast notifications.
+- **Interactive Developer Terminal & Performance Mode:** Embedded `sameer@marshal-sam:~$` CLI (`help`, `about`, `skills`, `projects`, `roadmap`, `socials`, `clear`) with clickable mobile chips, plus a navbar toggle to switch between **Full Visuals** and **Lite Mode**.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+---
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Tech Stack
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS, Three.js, Framer Motion
+- **Backend / API:** Node.js (`server.js` + `api/chatHandler.js`), server-side Gemini API integration (`/api/chat`)
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+---
 
+## Local Setup & Environment Variables
+
+### 1. Clone and install dependencies
+
+```bash
+git clone https://github.com/mdsameer-ai/marshal-sam-portfolio.git
+cd marshal-sam-portfolio
+npm install
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+### 2. Configure environment variables
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Copy `.env.example` to `.env.local` and add your Gemini API key:
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+cp .env.example .env.local
 ```
+
+```env
+# Server-side Gemini API key for /api/chat
+GEMINI_API_KEY=your_gemini_api_key_here
+
+# Optional: override the default Gemini model (default: gemini-3.5-flash-lite)
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+> **Security Reminder:** Never expose `GEMINI_API_KEY` or any other secret inside frontend `VITE_*` environment variables. Variables prefixed with `VITE_` are bundled into public client JavaScript.
+
+### 3. Run the development server
+
+```bash
+npm run dev
+```
+
+To enable live Gemini replies during local development (since `api/chatHandler.js` reads directly from `process.env`), load `.env.local` into your shell environment before starting Vite:
+
+```bash
+set -a && source .env.local && set +a && npm run dev
+```
+
+If `GEMINI_API_KEY` is not set, `/api/chat` returns a safe `503` notice and the Command Palette continues working with instant local intent cards.
+
+### Available Scripts
+
+| Command | Description |
+| :--- | :--- |
+| `npm run dev` | Starts the Vite dev server with the local `/api/chat` middleware |
+| `npm run build` | Type-checks with TypeScript and creates the production bundle in `dist/` |
+| `npm run lint` | Runs ESLint across the repository |
+| `npm run preview` | Previews the static production build locally |
+| `npm start` | Starts the production Node.js server (`server.js`) serving `dist/` and `/api/chat` |
+
+---
+
+## Connect With Me
+
+- **YouTube:** [https://www.youtube.com/@MARSHALs_SAM](https://www.youtube.com/@MARSHALs_SAM)
+- **GitHub:** [https://github.com/mdsameer-ai](https://github.com/mdsameer-ai)
+- **Email:** [mdsameeransari669@gmail.com](mailto:mdsameeransari669@gmail.com)
+- **Kaggle:** [https://www.kaggle.com/sameer92786](https://www.kaggle.com/sameer92786)
