@@ -144,3 +144,16 @@ export interface AssistantCardResponse {
   action?: { label: string; href: string; external?: boolean };
   copyValue?: { label: string; value: string };
 }
+
+export interface ChatHistoryTurn {
+  role: 'user' | 'model';
+  text: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  source?: 'gemini' | 'fallback';
+  note?: string;
+}

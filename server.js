@@ -2,6 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { handleChatRequest } from './api/chatHandler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -58,9 +59,9 @@ function sendFile(res, filePath, cacheHeader) {
 }
 
 const server = http.createServer((req, res) => {
-  if (!req.url || (req.method !== 'GET' && req.method !== 'HEAD')) {
-    res.writeHead(405, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('Method Not Allowed');
+  if (!req.url) {
+    res.writeHead(400, SECURITY_HEADERS);
+    res.end('Bad Request');
     return;
   }
 
@@ -70,6 +71,17 @@ const server = http.createServer((req, res) => {
   } catch {
     res.writeHead(400, SECURITY_HEADERS);
     res.end('Bad Request');
+    return;
+  }
+
+  if (pathname === '/api/chat') {
+    void handleChatRequest(req, res, SECURITY_HEADERS);
+    return;
+  }
+
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Method Not Allowed');
     return;
   }
 
