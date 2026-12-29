@@ -138,7 +138,10 @@ export function resolveAssistantQuery(
       ],
       action: {
         label: 'Open YouTube (MARSHALs SAM)',
-        href: youtubeLink?.url ?? 'https://www.youtube.com/results?search_query=MARSHALs+SAM',
+        href:
+          youtubeLink?.url && !youtubeLink.url.includes('results?search_query=MARSHALs')
+            ? youtubeLink.url
+            : 'https://www.youtube.com/@MARSHALs_SAM',
         external: true,
       },
       chips: ['Contact', 'Projects', 'Who is Sameer?'],

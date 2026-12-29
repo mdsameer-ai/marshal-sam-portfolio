@@ -27,10 +27,17 @@ export function ConnectHubCard({
   }, [copiedEmail]);
 
   const sanitized = socialLinks
-    .map((item) => ({
-      ...item,
-      safeUrl: sanitizeExternalUrl(item.url, item.icon === 'email'),
-    }))
+    .map((item) => {
+      const resolvedUrl =
+        item.icon === 'youtube' && item.url.includes('results?search_query=MARSHALs')
+          ? 'https://www.youtube.com/@MARSHALs_SAM'
+          : item.url;
+      return {
+        ...item,
+        url: resolvedUrl,
+        safeUrl: sanitizeExternalUrl(resolvedUrl, item.icon === 'email'),
+      };
+    })
     .filter((item) => Boolean(item.safeUrl));
 
   // Ensure direct owner email always remains reachable even if an older cloud doc omitted it.

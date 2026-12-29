@@ -25,7 +25,7 @@ Apply these invariants on every edit, refactor, content update, or feature addit
 - **X (Twitter):** `https://x.com/mdsameer_ai` (`@mdsameer_ai`)
 - **LinkedIn:** `https://www.linkedin.com/in/mdsameer-ai` (`mdsameer-ai`)
 - **GitHub:** `https://github.com/mdsameer-ai` (`mdsameer-ai`)
-- **YouTube:** `MARSHALs SAM` (update to exact channel URL via Owner Panel anytime)
+- **YouTube:** `https://www.youtube.com/@MARSHALs_SAM` (`MARSHALs SAM`)
 - **Kaggle:** `https://www.kaggle.com/sameer92786` (`sameer92786`)
 - **Email:** `mdsameeransari669@gmail.com`
 

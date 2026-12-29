@@ -86,10 +86,28 @@ function evaluateCommand(
 
     case 'socials': {
       const hasEmail = data.socialLinks.some((link) => link.icon === 'email');
-      const links = hasEmail
-        ? data.socialLinks
+      const normalized = data.socialLinks.map((link) =>
+        link.icon === 'youtube' && link.url.includes('results?search_query=MARSHALs')
+          ? { ...link, url: 'https://www.youtube.com/@MARSHALs_SAM' }
+          : link,
+      );
+      const hasYoutube = normalized.some((link) => link.icon === 'youtube');
+      const withYoutube = hasYoutube
+        ? normalized
         : [
-            ...data.socialLinks,
+            ...normalized,
+            {
+              id: 'social-youtube-default',
+              label: 'YouTube',
+              handle: 'MARSHALs SAM',
+              url: 'https://www.youtube.com/@MARSHALs_SAM',
+              icon: 'youtube' as const,
+            },
+          ];
+      const links = hasEmail
+        ? withYoutube
+        : [
+            ...withYoutube,
             {
               id: 'social-email-default',
               label: 'Email',
