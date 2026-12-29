@@ -1,8 +1,11 @@
-import { ArrowUpRight, Copy } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowUpRight, Check, Copy } from 'lucide-react';
 import type { SocialLinkItem } from '../../types/portfolio';
 import { sanitizeExternalUrl } from '../../utils/security';
 import { SocialIcon } from '../SocialIcon';
 import { BentoCard } from './BentoCard';
+
+const OWNER_CONTACT_EMAIL = 'mdsameeransari669@gmail.com';
 
 interface ConnectHubCardProps {
   socialLinks: SocialLinkItem[];
@@ -15,12 +18,42 @@ export function ConnectHubCard({
   liteMode,
   onCopy,
 }: ConnectHubCardProps) {
-  const safeLinks = socialLinks
+  const [copiedEmail, setCopiedEmail] = useState(false);
+
+  useEffect(() => {
+    if (!copiedEmail) return;
+    const t = window.setTimeout(() => setCopiedEmail(false), 2000);
+    return () => window.clearTimeout(t);
+  }, [copiedEmail]);
+
+  const sanitized = socialLinks
     .map((item) => ({
       ...item,
       safeUrl: sanitizeExternalUrl(item.url, item.icon === 'email'),
     }))
     .filter((item) => Boolean(item.safeUrl));
+
+  // Ensure direct owner email always remains reachable even if an older cloud doc omitted it.
+  const hasEmail = sanitized.some((item) => item.icon === 'email');
+  const safeLinks = hasEmail
+    ? sanitized
+    : [
+        ...sanitized,
+        {
+          id: 'social-email-default',
+          label: 'Email',
+          handle: OWNER_CONTACT_EMAIL,
+          url: `mailto:${OWNER_CONTACT_EMAIL}`,
+          safeUrl: `mailto:${OWNER_CONTACT_EMAIL}`,
+          icon: 'email' as const,
+          description: 'Collaborations & direct contact',
+        },
+      ];
+
+  const handleCopyEmail = (address: string) => {
+    onCopy(address, 'Email');
+    setCopiedEmail(true);
+  };
 
   return (
     <BentoCard
@@ -38,13 +71,64 @@ export function ConnectHubCard({
             Let&apos;s Build &amp; Collaborate
           </h2>
           <p className="mt-1.5 text-xs text-[#94A3B8]">
-            One-click verified links — copy Email straight to clipboard.
+            Verified channels and direct email — click to message or copy in one tap.
           </p>
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {safeLinks.map((item) => {
             const isEmail = item.icon === 'email';
+            if (isEmail) {
+              return (
+                <div
+                  key={item.id}
+                  className="group flex flex-col justify-between gap-2.5 rounded-xl border border-white/[0.08] bg-[#050810]/65 p-3 transition-colors hover:border-[#00F0FF]/45"
+                >
+                  <a
+                    id="contact-email-link"
+                    href={item.safeUrl}
+                    className="flex min-w-0 items-center gap-3 focus:outline-none"
+                  >
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#00F0FF]/25 bg-[#00F0FF]/[0.06] text-[#00F0FF] transition-colors group-hover:border-[#00F0FF]/55">
+                      <SocialIcon icon="email" className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate font-display text-sm font-medium text-[#F8FAFC]">
+                        {item.label}
+                      </p>
+                      <p className="break-all font-mono text-[10px] text-[#7EF9FF] sm:truncate">
+                        {item.handle}
+                      </p>
+                    </div>
+                  </a>
+
+                  <button
+                    type="button"
+                    id="copy-email-btn"
+                    onClick={() => handleCopyEmail(item.handle)}
+                    aria-label="Copy email address"
+                    className={`inline-flex w-full items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-[10px] font-medium transition-all ${
+                      copiedEmail
+                        ? 'border-[#00F0FF]/60 bg-[#00F0FF]/15 text-[#7EF9FF]'
+                        : 'border-white/10 bg-white/[0.04] text-[#CBD5E1] hover:border-[#00F0FF]/45 hover:bg-[#00F0FF]/[0.08] hover:text-[#00F0FF]'
+                    }`}
+                  >
+                    {copiedEmail ? (
+                      <>
+                        <Check className="h-3 w-3" />
+                        <span>Email copied!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" />
+                        <span>Copy Email</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              );
+            }
+
             return (
               <div
                 key={item.id}
@@ -52,8 +136,8 @@ export function ConnectHubCard({
               >
                 <a
                   href={item.safeUrl}
-                  target={isEmail ? undefined : '_blank'}
-                  rel={isEmail ? undefined : 'noopener noreferrer'}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="flex min-w-0 flex-1 items-center gap-3 focus:outline-none"
                 >
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-[#CBD5E1] transition-colors group-hover:border-[#00F0FF]/35 group-hover:text-[#00F0FF]">
@@ -69,28 +153,15 @@ export function ConnectHubCard({
                   </div>
                 </a>
 
-                {isEmail ? (
-                  <button
-                    type="button"
-                    id="copy-email-btn"
-                    onClick={() => onCopy(item.handle, 'Email')}
-                    aria-label="Copy email address"
-                    title="Copy email"
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-[#CBD5E1] transition-colors hover:border-[#F5B942]/50 hover:text-[#F5B942]"
-                  >
-                    <Copy className="h-3.5 w-3.5" />
-                  </button>
-                ) : (
-                  <a
-                    href={item.safeUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Open ${item.label}`}
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-[#64748B] transition-colors group-hover:text-[#00F0FF]"
-                  >
-                    <ArrowUpRight className="h-4 w-4" />
-                  </a>
-                )}
+                <a
+                  href={item.safeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Open ${item.label}`}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-[#64748B] transition-colors group-hover:text-[#00F0FF]"
+                >
+                  <ArrowUpRight className="h-4 w-4" />
+                </a>
               </div>
             );
           })}

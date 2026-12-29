@@ -5,7 +5,7 @@ export function useClipboard(onNotify: (message: string) => void) {
     async (text: string, label: string) => {
       try {
         await navigator.clipboard.writeText(text);
-        onNotify(`Copied ${label} to clipboard.`);
+        onNotify(`${label} copied!`);
       } catch {
         // Fallback for contexts without async clipboard permissions
         const textarea = document.createElement('textarea');
@@ -16,7 +16,7 @@ export function useClipboard(onNotify: (message: string) => void) {
         textarea.select();
         try {
           document.execCommand('copy');
-          onNotify(`Copied ${label} to clipboard.`);
+          onNotify(`${label} copied!`);
         } catch {
           onNotify(`Copy manually: ${text}`);
         } finally {

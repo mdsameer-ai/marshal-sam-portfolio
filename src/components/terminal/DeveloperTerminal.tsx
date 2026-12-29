@@ -84,12 +84,26 @@ function evaluateCommand(
         ),
       };
 
-    case 'socials':
+    case 'socials': {
+      const hasEmail = data.socialLinks.some((link) => link.icon === 'email');
+      const links = hasEmail
+        ? data.socialLinks
+        : [
+            ...data.socialLinks,
+            {
+              id: 'social-email-default',
+              label: 'Email',
+              handle: 'mdsameeransari669@gmail.com',
+              url: 'mailto:mdsameeransari669@gmail.com',
+              icon: 'email' as const,
+            },
+          ];
       return {
-        lines: data.socialLinks.map(
+        lines: links.map(
           (link) => `  ${link.label.padEnd(12)} ${link.handle}  →  ${link.url}`,
         ),
       };
+    }
 
     case 'clear':
       return { lines: [], clear: true };
