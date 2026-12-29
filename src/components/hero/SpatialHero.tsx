@@ -47,7 +47,7 @@ export function SpatialHero({
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
             className="glass-chip mb-7 inline-flex items-center gap-2.5 rounded-full px-4 py-1.5"
           >
-            <span className="h-2 w-2 rounded-full bg-[#00F0FF] shadow-[0_0_12px_#00F0FF]" />
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#00F0FF] shadow-[0_0_12px_#00F0FF]" />
             <span className="font-mono text-[11px] font-medium tracking-[0.06em] text-[#E2E8F0]">
               {profile.statusPill}
             </span>
