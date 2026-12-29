@@ -2,43 +2,34 @@
 trigger: always_on
 ---
 
-# MARSHAL SAM — Strict Brand, Content & Security Rules
+# MARSHAL SAM — Strict Brand, Content & Security Rules (v2.0)
 
 Apply these invariants on every edit, refactor, content update, or feature addition inside this repository.
 
-## 1. Exact Brand Spelling & Name Placement
-- **Brand Name:** Always **`MARSHAL SAM`** — STRICTLY single `'L'` (`M-A-R-S-H-A-L S-A-M`). Never spell it with double `'L'` anywhere in UI copy, titles, metadata, comments, SVG labels, or code identifiers.
-- **Name Placement Rule:**
-  - HTML `<title>`, Navbar, Preloader, SVG crest (`LogoMark`), and Main Hero `<h1>` headline must display **ONLY `MARSHAL SAM`**.
-  - The creator's real name (**Mohammad Sameer**) appears strictly *inside* the page body content — specifically inside the **Hero introduction line** and the **About bio**.
+## 1. Exact Brand Spelling & Verified Identity
+- **Brand Name:** Always **`MARSHAL SAM`** — STRICTLY single `'L'` (`M-A-R-S-H-A-L S-A-M`).
+- **Creator:** `Mohammad Sameer` — 1st-Year B.Tech CSE (AI & ML) Student at Bansal Institute of Engineering & Technology (AKTU), Lucknow.
+- **YouTube Channel:** `MARSHALs SAM`.
+- **Live Domain:** `https://marshal-sam.cloud.run`
 
-## 2. Visual System & Palette Tokens
-- Deep Void Obsidian Background: `#05070D`
-- Elevated Glass Surface: `#0B101D` (`rgba(255, 255, 255, 0.035)`, `1px solid rgba(255, 255, 255, 0.09)`, backdrop blur)
-- Primary Text (Titanium White): `#F8FAFC`
-- Secondary Text (Slate Silver): `#94A3B8`
-- Signature Accent 1 (Champagne Gold): `#D4AF37`
-- Signature Accent 2 (Electric AI Cyan): `#38BDF8`
-- Typography: `'Space Grotesk'` (headings/display), `'Inter'` (body), `'JetBrains Mono'` (status pills, version badges, tech tags).
-- Keep the `MS` hexagonal crest SVG logo synced across `src/components/LogoMark.tsx` and `public/favicon.svg`.
+## 2. Visual System (v2.0 AI-Native Bento Palette)
+- Deep Obsidian Void Background: `#050810`
+- Translucent Glass Surface: `#0A0F1C` with `1px solid rgba(255, 255, 255, 0.08)` specular borders
+- Primary Accent (Electric Cyan): `#00F0FF`
+- Secondary Highlight (Warm Gold): `#F5B942`
+- Typography: `'Geist'` / `'Inter'` (UI & display) and `'JetBrains Mono'` (CLI, metrics, badges).
+- Preserve the crisp film-grain overlay (`.film-grain`), `Full Visuals` / `Lite Mode` toggle (`html.lite-mode`), and `prefers-reduced-motion` support.
+- Keep the `MS` hexagonal crest SVG synced between `src/components/LogoMark.tsx` and `public/favicon.svg`.
 
-## 3. Verified Default Social Links (Strictly 4 by Default)
-Do NOT add Instagram, Facebook, YouTube, or any other social channel to the default `src/data/portfolioData.json` seed unless the owner explicitly adds or requests them:
-1. **GitHub:** `https://github.com/mdsameer-ai` (Handle: `mdsameer-ai`)
-2. **LinkedIn:** `https://www.linkedin.com/in/mdsameer-ai` (Handle: `mdsameer-ai`)
-3. **Kaggle:** `https://www.kaggle.com/sameer92786` (Handle: `sameer92786`)
-4. **X (Twitter):** `https://x.com/mdsameer_ai` (Handle: `@mdsameer_ai`)
+## 3. Verified Channels
+- **X (Twitter):** `https://x.com/mdsameer_ai` (`@mdsameer_ai`)
+- **LinkedIn:** `https://www.linkedin.com/in/mdsameer-ai` (`mdsameer-ai`)
+- **GitHub:** `https://github.com/mdsameer-ai` (`mdsameer-ai`)
+- **YouTube:** `MARSHALs SAM` (update to exact channel URL via Owner Panel anytime)
+- **Kaggle:** `https://www.kaggle.com/sameer92786` (`sameer92786`)
+- **Email:** `mdsameeransari669@gmail.com`
 
-## 4. Owner Control Panel Auth & Security Rules
-- **Cloud Owner Auth (Active on Google Cloud Starter Tier):** Firebase Auth **Google Sign-In** (`signInWithPopup`) restricted exclusively to the verified owner email (`mdsameeransari669@gmail.com`, `email_verified == true`) in both client code and `firestore.rules`.
-- **Database & Rules:** Named Firestore Enterprise database `marshal-sam-db` (`asia-south1`, `--free-tier-limited`). Public read-only access applies solely to non-PII showcase documents (`/portfolio/live` and `/projects/{projectId}`); all mutations require the verified owner with strict schema validation.
-- **Sanitization & Uploads:**
-  - Never use `dangerouslySetInnerHTML`, `innerHTML`, or `eval`.
-  - Pass every text input through `sanitizeText` and every external link through `sanitizeExternalUrl` (strictly `https://`, with `mailto:` allowed only on `email` social entries).
-  - Restrict uploaded images strictly to `image/png`, `image/jpeg`, `image/webp` and compress via offscreen `<canvas>` (max width `800px`, quality `0.75`). Reject `image/svg+xml` uploads or data URLs.
-  - Keep `vercel.json` security headers (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and strict CSP) intact.
-
-## 5. Honest Engineering Content & Performance
-- Keep skills learning-stage tags honest (`Practicing Daily`, `Foundations`, `Exploring`, `Proficient`).
-- Do not fabricate fake internships, awards, or unbuilt projects.
-- Preserve `devicePixelRatio` cap (`<= 2`), Three.js resource `.dispose()` cleanup on unmount, and the pure CSS 3D fallback (`NeuralCoreFallback`) for non-WebGL and `prefers-reduced-motion` contexts.
+## 4. Owner Control Panel & Security Rules
+- **Cloud Owner Auth:** Firebase Auth Google Sign-In (`signInWithPopup`) restricted exclusively to verified owner `mdsameeransari669@gmail.com` (`email_verified == true`) in both client code and `firestore.rules`.
+- **Database:** Named Firestore Enterprise database `marshal-sam-db` (`asia-south1`, `--free-tier-limited`).
+- **Sanitization & Uploads:** Never use `dangerouslySetInnerHTML`, `innerHTML`, or `eval`. Validate all external URLs strictly with `sanitizeExternalUrl` (`https://`, or `mailto:` only on `email` entries). Compress uploaded cover images (`image/png`, `image/jpeg`, `image/webp`) to `<= 800px` wide. Keep `server.js` strict CSP and `Cache-Control: no-cache, no-store, must-revalidate` for `index.html`.

@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
-import { About } from './components/About';
-import { ConnectFooter } from './components/ConnectFooter';
-import { Hero } from './components/Hero';
-import { LearningLog } from './components/LearningLog';
-import { Navbar } from './components/Navbar';
-import { Preloader } from './components/Preloader';
-import { ProjectsShowcase } from './components/ProjectsShowcase';
-import { SkillsRadar } from './components/SkillsRadar';
+import { CommandPalette } from './components/ai/CommandPalette';
 import { AdminModal } from './components/admin/AdminModal';
+import { BentoGrid } from './components/bento/BentoGrid';
+import { Footer } from './components/Footer';
+import { SpatialHero } from './components/hero/SpatialHero';
+import { Navbar } from './components/Navbar';
+import { DeveloperTerminal } from './components/terminal/DeveloperTerminal';
+import { Toast } from './components/Toast';
+import { useClipboard } from './hooks/useClipboard';
+import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
+import { useLiteMode } from './hooks/useLiteMode';
 import {
   fetchLivePortfolioData,
   getDefaultPortfolioData,
@@ -19,9 +21,24 @@ import type { PortfolioData } from './types/portfolio';
 
 export function App() {
   const [data, setData] = useState<PortfolioData>(() => getDefaultPortfolioData());
+  const [commandOpen, setCommandOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Hydrate live public showcase content once on mount; gracefully retains seed data if empty/offline.
+  const { liteMode, toggleLiteMode } = useLiteMode();
+
+  const notify = useCallback((message: string) => {
+    setToastMessage(message);
+  }, []);
+
+  const copyToClipboard = useClipboard(notify);
+
+  useEffect(() => {
+    if (!toastMessage) return;
+    const timer = window.setTimeout(() => setToastMessage(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [toastMessage]);
+
   useEffect(() => {
     let active = true;
     void fetchLivePortfolioData().then((live) => {
@@ -31,6 +48,20 @@ export function App() {
       active = false;
     };
   }, []);
+
+  const handleToggleCommand = useCallback(() => {
+    setCommandOpen((prev) => !prev);
+  }, []);
+
+  const handleOpenOwner = useCallback(() => {
+    setCommandOpen(false);
+    setAdminOpen(true);
+  }, []);
+
+  useGlobalShortcuts({
+    onToggleCommand: handleToggleCommand,
+    onOpenOwner: handleOpenOwner,
+  });
 
   const handleSaveData = useCallback(
     async (next: PortfolioData) => {
@@ -45,43 +76,42 @@ export function App() {
     setData(restored);
   }, [data]);
 
-  // Global shortcut: Ctrl + Shift + A (also Cmd + Shift + A on macOS)
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        (event.ctrlKey || event.metaKey) &&
-        event.shiftKey &&
-        event.key.toLowerCase() === 'a'
-      ) {
-        event.preventDefault();
-        setAdminOpen(true);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-screen bg-[#05070D] text-[#F8FAFC]">
-        <Preloader />
-        <Navbar versionBadge={data.profile.versionBadge} />
+      <div className="relative min-h-screen bg-[#050810] text-[#F8FAFC]">
+        {!liteMode && <div className="film-grain" aria-hidden="true" />}
+
+        <Navbar
+          versionBadge={data.profile.versionBadge}
+          liteMode={liteMode}
+          onToggleLiteMode={toggleLiteMode}
+          onOpenCommand={() => setCommandOpen(true)}
+        />
 
         <main>
-          <Hero profile={data.profile} />
-          <About profile={data.profile} />
-          <SkillsRadar skills={data.skills} />
-          <ProjectsShowcase projects={data.projects} />
-          <LearningLog
-            learningLog={data.learningLog}
-            milestones={data.milestones}
+          <SpatialHero
+            profile={data.profile}
+            liteMode={liteMode}
+            onOpenCommand={() => setCommandOpen(true)}
           />
+          <BentoGrid
+            data={data}
+            liteMode={liteMode}
+            onCopy={copyToClipboard}
+          />
+          <DeveloperTerminal data={data} liteMode={liteMode} />
         </main>
 
-        <ConnectFooter
-          socialLinks={data.socialLinks}
+        <Footer
           versionBadge={data.profile.versionBadge}
-          onOpenOwner={() => setAdminOpen(true)}
+          onOpenOwner={handleOpenOwner}
+        />
+
+        <CommandPalette
+          open={commandOpen}
+          data={data}
+          onClose={() => setCommandOpen(false)}
+          onCopy={copyToClipboard}
         />
 
         <AdminModal
@@ -91,6 +121,8 @@ export function App() {
           onSaveData={handleSaveData}
           onResetDefault={handleResetDefault}
         />
+
+        <Toast message={toastMessage} />
       </div>
     </MotionConfig>
   );

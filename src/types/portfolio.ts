@@ -97,3 +97,50 @@ export interface PortfolioData {
   milestones: JourneyMilestone[];
   socialLinks: SocialLinkItem[];
 }
+
+export interface LearningTrack {
+  id: 'python' | 'c' | 'ml' | 'dsa';
+  name: string;
+  shortLabel: string;
+  stage: SkillStage;
+  progressPercent: number;
+  focusLine: string;
+  cadence: string;
+  topics: {
+    label: string;
+    done: boolean;
+  }[];
+}
+
+export interface VisualExperiment {
+  id: string;
+  code: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  src: string;
+  alt: string;
+  tags: string[];
+  accent: 'cyan' | 'gold';
+}
+
+export type TerminalCommandName =
+  | 'help'
+  | 'about'
+  | 'skills'
+  | 'projects'
+  | 'roadmap'
+  | 'socials'
+  | 'clear';
+
+export interface AssistantCardResponse {
+  id: string;
+  query: string;
+  intent: string;
+  title: string;
+  body: string;
+  bullets?: { label: string; value: string }[];
+  chips?: string[];
+  action?: { label: string; href: string; external?: boolean };
+  copyValue?: { label: string; value: string };
+}
