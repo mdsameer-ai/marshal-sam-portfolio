@@ -25,40 +25,40 @@ export function SpatialHero({
   return (
     <section
       id="home"
-      className="relative flex min-h-[90vh] items-center overflow-hidden pt-20 pb-14 sm:pt-24 sm:pb-16"
+      className="relative flex min-h-[90vh] items-center overflow-hidden pt-[70px] pb-12 sm:pt-[76px] sm:pb-14"
     >
       <NeuralFieldCanvas disabled={liteMode} />
 
       {/* Ultra-subtle seamless obsidian ambient glow */}
       <div
-        className="pointer-events-none absolute top-[26%] left-1/2 h-[320px] w-[460px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[110px]"
+        className="pointer-events-none absolute top-[24%] left-1/2 h-[320px] w-[480px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[110px]"
         style={{
           background:
-            'radial-gradient(ellipse, rgba(6,182,212,0.06) 0%, rgba(99,102,241,0.032) 48%, rgba(245,185,66,0.018) 72%, transparent 88%)',
+            'radial-gradient(ellipse, rgba(0,240,255,0.065) 0%, rgba(79,70,229,0.04) 46%, rgba(245,158,11,0.02) 72%, transparent 88%)',
         }}
         aria-hidden="true"
       />
 
       <div className="relative z-10 mx-auto w-full max-w-6xl px-5 sm:px-8">
         <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
-          {/* Futuristic 3D Holographic Neural Core */}
+          {/* Flagship 3D Obsidian & Glassmorphic AI Neural Core */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
+            initial={{ opacity: 0, scale: 0.88 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            className="mb-3 sm:mb-4"
+            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+            className="mb-2 sm:mb-2.5"
           >
             <HeroNeuralCore disabled={liteMode} />
           </motion.div>
 
           {/* Live Status Pill */}
           <motion.div
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="glass-chip mb-5 inline-flex items-center gap-2.5 rounded-full px-4 py-1.5"
+            className="glass-chip mb-3.5 inline-flex items-center gap-2.5 rounded-full px-4 py-1.5 sm:mb-4"
           >
-            <span className="h-2 w-2 shrink-0 rounded-full bg-[#22D3EE] shadow-[0_0_10px_#22D3EE]" />
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#00F0FF] shadow-[0_0_10px_#00F0FF]" />
             <span className="font-mono text-[11px] font-medium tracking-[0.06em] text-[#E2E8F0]">
               {profile.statusPill}
             </span>
@@ -66,10 +66,10 @@ export function SpatialHero({
 
           {/* Main Spatial Headline */}
           <motion.h1
-            initial={{ opacity: 0, y: 18 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.65, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-            className="font-display text-3xl font-semibold tracking-[-0.035em] text-[#F8FAFC] sm:text-5xl sm:leading-[1.05] lg:text-[4.15rem]"
+            className="font-display text-[2rem] leading-[1.06] font-semibold tracking-[-0.035em] text-[#F8FAFC] sm:text-5xl sm:leading-[1.04] lg:text-[3.8rem]"
           >
             Engineering Intelligent Systems,{' '}
             <span className="text-gradient-accent">Not Just Code.</span>
@@ -80,7 +80,7 @@ export function SpatialHero({
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-4 max-w-2xl text-sm leading-relaxed text-[#CBD5E1] sm:mt-5 sm:text-base lg:text-[17px]"
+            className="mt-3 max-w-2xl text-[13px] leading-relaxed text-[#CBD5E1] sm:mt-4 sm:text-[15.5px]"
           >
             <span className="font-medium text-[#F8FAFC]">Mohammad Sameer</span>{' '}
             <span className="text-white/30">•</span> 1st-Year B.Tech CSE (AI &amp; ML)
@@ -93,7 +93,7 @@ export function SpatialHero({
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-7 flex flex-wrap items-center justify-center gap-3 sm:mt-8 sm:gap-3.5"
+            className="mt-5 flex flex-wrap items-center justify-center gap-3 sm:mt-6 sm:gap-3.5"
           >
             <MagneticButton
               id="hero-cta-lab"
