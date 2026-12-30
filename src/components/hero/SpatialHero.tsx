@@ -3,8 +3,8 @@ import { ArrowDownRight, Command, Download, Sparkles, Terminal } from 'lucide-re
 import { VISUAL_EXPERIMENTS } from '../../data/labData';
 import type { ProfileData } from '../../types/portfolio';
 import { sanitizeExternalUrl } from '../../utils/security';
-import { HeroNeuralCore } from './HeroNeuralCore';
 import { MagneticButton } from './MagneticButton';
+import { NeuralCore3D } from './NeuralCore3D';
 import { NeuralFieldCanvas } from './NeuralFieldCanvas';
 
 interface SpatialHeroProps {
@@ -34,34 +34,34 @@ export function SpatialHero({
         className="pointer-events-none absolute top-[24%] left-1/2 h-[320px] w-[480px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[110px]"
         style={{
           background:
-            'radial-gradient(ellipse, rgba(0,240,255,0.065) 0%, rgba(79,70,229,0.04) 46%, rgba(245,158,11,0.02) 72%, transparent 88%)',
+            'radial-gradient(ellipse, rgba(0,229,255,0.065) 0%, rgba(255,167,38,0.032) 52%, transparent 82%)',
         }}
         aria-hidden="true"
       />
 
       <div className="relative z-10 mx-auto w-full max-w-6xl px-5 sm:px-8">
         <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
-          {/* Flagship 3D Obsidian & Glassmorphic AI Neural Core */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.88 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-            className="mb-2 sm:mb-2.5"
-          >
-            <HeroNeuralCore disabled={liteMode} />
-          </motion.div>
-
           {/* Live Status Pill */}
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="glass-chip mb-3.5 inline-flex items-center gap-2.5 rounded-full px-4 py-1.5 sm:mb-4"
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            className="glass-chip mb-2.5 inline-flex items-center gap-2.5 rounded-full px-4 py-1.5 sm:mb-3"
           >
-            <span className="h-2 w-2 shrink-0 rounded-full bg-[#00F0FF] shadow-[0_0_10px_#00F0FF]" />
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#00E5FF] shadow-[0_0_10px_#00E5FF]" />
             <span className="font-mono text-[11px] font-medium tracking-[0.06em] text-[#E2E8F0]">
               {profile.statusPill}
             </span>
+          </motion.div>
+
+          {/* Interactive 3D Holographic AI Neural Core (placed directly above hero heading) */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.75, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
+            className="mb-2 sm:mb-2.5"
+          >
+            <NeuralCore3D disabled={liteMode} />
           </motion.div>
 
           {/* Main Spatial Headline */}

@@ -15,7 +15,7 @@ An interactive 3D engineering portfolio built for **Mohammad Sameer**, a B.Tech 
 
 ## Key Features
 
-- **Interactive 3D Visuals & Animations:** Features a futuristic 60fps holographic **3D Neural Core** (`HeroNeuralCore`), interactive neural-node field, **Three.js** / **Framer Motion** spring physics, spotlight borders, and `prefers-reduced-motion` support.
+- **Interactive 3D Visuals & Animations:** Features a futuristic 60fps holographic **3D Neural Core** (`NeuralCore3D` with `OrbitControls`), interactive neural-node field, **Three.js** / **Framer Motion** spring physics, spotlight borders, and `prefers-reduced-motion` support.
 - **NeuroSync AI Assistant (`Cmd/Ctrl + K` + Floating Edge Tab):** Conversational portfolio assistant accessible from a persistent floating right-edge tab, the hero CTA, or `Cmd/Ctrl + K`. Includes **Smart Local** ₹0 Q&A, optional browser-local **BYOK** Gemini mode, and a ready-to-deploy free Cloudflare Worker proxy (`workers/gemini-proxy/`) plus server-side `/api/chat` (`gemini-3.5-flash-lite`).
 - **Modern AI-Native Bento Architecture:** Responsive, dark obsidian glassmorphic grid (`#050810` void surface, `#00F0FF` electric cyan, `#F5B942` warm gold) featuring About, Live Learning Lab progress tracks, Featured Builds modals, and an interactive Tech Stack Matrix.
 - **Connect Hub with One-Click Copy Email:** Direct social links alongside a `mailto:` link, labeled **Copy Email** button, and instant toast notifications.
