@@ -61,18 +61,13 @@ export function NeuralCore3D({
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
 
-    const prefersReduced =
-      disabled ||
-      (typeof window !== 'undefined' &&
-        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-
-    if (prefersReduced || useFallback || !isWebGLAvailable()) {
-      if (!useFallback && !prefersReduced) {
+    if (disabled || useFallback || !isWebGLAvailable()) {
+      if (!useFallback && !disabled) {
         const id = window.requestAnimationFrame(() => setUseFallback(true));
         return () => window.cancelAnimationFrame(id);
       }
 
-      // Seamless dual-tone #00E5FF / #FFA726 2D Canvas holographic fallback
+      // Seamless dual-tone #00E5FF / #FFA726 2D Canvas holographic loop (never static)
       const ctx = canvas.getContext('2d', { alpha: true });
       if (!ctx) return;
 
@@ -85,7 +80,7 @@ export function NeuralCore3D({
         ctx.clearRect(0, 0, size, size);
 
         const cx = size / 2;
-        const cy = size / 2 + (prefersReduced ? 0 : Math.sin(t * 1.15) * 4);
+        const cy = size / 2 + Math.sin(t * 1.35) * 6;
         const coreR = size * 0.3;
         const outerR = size * 0.42;
 
@@ -100,11 +95,11 @@ export function NeuralCore3D({
         ctx.arc(cx, cy, coreR * 1.05, 0, Math.PI * 2);
         ctx.fill();
 
-        // 3 tilted orbital rings with satellite nodes
+        // 3 continuously spinning tilted orbital rings with satellite nodes
         const rings = [
-          { rx: outerR * 1.04, ry: outerR * 0.29, rot: -0.42, color: 'rgba(0,229,255,0.68)', sat: '#00E5FF', speed: 0.9, phase: 0.2 },
-          { rx: outerR * 1.12, ry: outerR * 0.26, rot: 0.56, color: 'rgba(255,167,38,0.62)', sat: '#FFA726', speed: -0.68, phase: 2.1 },
-          { rx: outerR * 0.92, ry: outerR * 0.33, rot: 1.24, color: 'rgba(0,229,255,0.44)', sat: '#FFA726', speed: 0.52, phase: 4.0 },
+          { rx: outerR * 1.04, ry: outerR * 0.29, rot: -0.42 + t * 0.22, color: 'rgba(0,229,255,0.68)', sat: '#00E5FF', speed: 1.45, phase: 0.2 },
+          { rx: outerR * 1.12, ry: outerR * 0.26, rot: 0.56 - t * 0.18, color: 'rgba(255,167,38,0.62)', sat: '#FFA726', speed: -1.12, phase: 2.1 },
+          { rx: outerR * 0.92, ry: outerR * 0.33, rot: 1.24 + t * 0.14, color: 'rgba(0,229,255,0.44)', sat: '#FFA726', speed: 0.92, phase: 4.0 },
         ];
         for (const ring of rings) {
           ctx.save();
@@ -126,13 +121,14 @@ export function NeuralCore3D({
           ctx.restore();
         }
 
-        // Dual-tone interconnected wireframe sphere
-        const rotY = 0.5 + t * 0.3;
+        // Dual-tone interconnected wireframe sphere rotating continuously on Y and X
+        const rotY = 0.5 + t * 0.55;
+        const rotX = 0.26 + Math.sin(t * 0.72) * 0.22;
         const proj = FALLBACK_NODES.map((n) => {
           const x1 = n.x * Math.cos(rotY) - n.z * Math.sin(rotY);
           const z1 = n.x * Math.sin(rotY) + n.z * Math.cos(rotY);
-          const y2 = n.y * Math.cos(0.28) - z1 * Math.sin(0.28);
-          const z2 = n.y * Math.sin(0.28) + z1 * Math.cos(0.28);
+          const y2 = n.y * Math.cos(rotX) - z1 * Math.sin(rotX);
+          const z2 = n.y * Math.sin(rotX) + z1 * Math.cos(rotX);
           const p = 3 / (3 - z2);
           return { px: cx + x1 * coreR * p * 0.9, py: cy + y2 * coreR * p * 0.9, z: z2, isAmber: n.isAmber, size: n.size };
         });
@@ -177,13 +173,7 @@ export function NeuralCore3D({
         }
       };
 
-      drawFallback(0.6);
-
-      if (prefersReduced) {
-        const ro = new ResizeObserver(() => drawFallback(0.6));
-        ro.observe(container);
-        return () => ro.disconnect();
-      }
+      drawFallback(0);
 
       let raf = 0;
       const start = performance.now();
@@ -245,7 +235,7 @@ export function NeuralCore3D({
       controls.dampingFactor = 0.06;
       controls.rotateSpeed = 0.62;
       controls.autoRotate = true;
-      controls.autoRotateSpeed = 0.85;
+      controls.autoRotateSpeed = 1.65;
       // Preserve vertical page scrolling on mobile touchscreens
       canvas.style.touchAction = 'pan-y';
 
@@ -542,7 +532,8 @@ export function NeuralCore3D({
         group: InstanceType<typeof THREE.Group>;
         radius: number;
         speed: number;
-        spinAxisY: number;
+        baseTilt: { x: number; y: number; z: number };
+        axisSpeeds: { x: number; y: number; z: number };
         phase: number;
         satellites: SatelliteSpec[];
         uniforms: { uTime: { value: number } };
@@ -556,7 +547,7 @@ export function NeuralCore3D({
         tiltY: number,
         tiltZ: number,
         speed: number,
-        spinAxisY: number,
+        axisSpeeds: { x: number; y: number; z: number },
         phase: number,
         satelliteColors: number[],
       ): OrbitalRing => {
@@ -634,13 +625,22 @@ export function NeuralCore3D({
         });
 
         floatGroup.add(g);
-        return { group: g, radius, speed, spinAxisY, phase, satellites, uniforms: u };
+        return {
+          group: g,
+          radius,
+          speed,
+          baseTilt: { x: tiltX, y: tiltY, z: tiltZ },
+          axisSpeeds,
+          phase,
+          satellites,
+          uniforms: u,
+        };
       };
 
       const orbitalRings: OrbitalRing[] = [
-        buildOrbitalRing(1.38, 0.0075, 0x00e5ff, 1.22, 0.18, 0.34, 0.94, 0.12, 0.2, [0x00e5ff, 0xffa726]),
-        buildOrbitalRing(1.52, 0.0068, 0xffa726, -1.04, 0.44, -0.26, -0.7, -0.09, 2.0, [0xffa726, 0x00e5ff]),
-        buildOrbitalRing(1.29, 0.0056, 0x00e5ff, 0.52, -0.82, 0.92, 0.54, 0.07, 4.1, [0xffa726]),
+        buildOrbitalRing(1.38, 0.0075, 0x00e5ff, 1.22, 0.18, 0.34, 1.45, { x: 0.18, y: 0.36, z: 0.08 }, 0.2, [0x00e5ff, 0xffa726]),
+        buildOrbitalRing(1.52, 0.0068, 0xffa726, -1.04, 0.44, -0.26, -1.12, { x: -0.22, y: -0.28, z: 0.14 }, 2.0, [0xffa726, 0x00e5ff]),
+        buildOrbitalRing(1.29, 0.0056, 0x00e5ff, 0.52, -0.82, 0.92, 0.92, { x: 0.26, y: -0.18, z: -0.22 }, 4.1, [0xffa726]),
       ];
 
       // 7. Ambient Drifting Dual-Tone Micro-Particles
@@ -696,15 +696,6 @@ export function NeuralCore3D({
         setUseFallback(true);
       };
 
-      let inView = true;
-      const intersectionObserver = new IntersectionObserver(
-        (entries) => {
-          inView = entries[0]?.isIntersecting ?? true;
-        },
-        { threshold: 0.01 },
-      );
-      intersectionObserver.observe(container);
-
       const resizeObserver = new ResizeObserver(handleResize);
       resizeObserver.observe(container);
 
@@ -714,37 +705,38 @@ export function NeuralCore3D({
       let rafId = 0;
       const startTime = performance.now();
 
-      const animate = (now: number) => {
-        rafId = window.requestAnimationFrame(animate);
-        if (!inView || document.hidden) return;
-
-        const t = (now - startTime) / 1000;
-
+      const renderFrame = (t: number) => {
         nucleusUniforms.uTime.value = t;
         shellUniforms.uTime.value = t;
         innerPointShader.uniforms.uTime.value = t;
         outerPointShader.uniforms.uTime.value = t;
         ambientPointShader.uniforms.uTime.value = t;
 
-        // Smooth anti-gravity vertical bobbing + subtle hover tilt
+        // Smooth continuous hover damping layered over uninterrupted auto-rotation
         curHoverX += (hoverX - curHoverX) * 0.05;
         curHoverY += (hoverY - curHoverY) * 0.05;
 
-        floatGroup.position.y = Math.sin(t * 1.15) * 0.09;
-        floatGroup.rotation.x = curHoverX + Math.sin(t * 0.42) * 0.06;
-        floatGroup.rotation.y = curHoverY;
+        // Hypnotic anti-gravity vertical bobbing + continuous Y and X rotation
+        floatGroup.position.y = Math.sin(t * 1.35) * 0.11;
+        floatGroup.rotation.y = t * 0.36 + curHoverY;
+        floatGroup.rotation.x = Math.sin(t * 0.72) * 0.22 + 0.12 + curHoverX;
 
-        wireframeCage.rotation.y = -t * 0.26;
-        wireframeCage.rotation.x = t * 0.16;
-        innerParticles.rotation.y = t * 0.22;
-        innerParticles.rotation.z = -t * 0.1;
-        neuralNetworkGroup.rotation.y = t * 0.18;
-        neuralNetworkGroup.rotation.x = Math.sin(t * 0.3) * 0.09;
-        ambientParticles.rotation.y = -t * 0.07;
+        wireframeCage.rotation.y = -t * 0.45;
+        wireframeCage.rotation.x = t * 0.28;
+        innerParticles.rotation.y = t * 0.38;
+        innerParticles.rotation.z = -t * 0.18;
+        neuralNetworkGroup.rotation.y = t * 0.34;
+        neuralNetworkGroup.rotation.x = Math.sin(t * 0.55) * 0.18;
+        ambientParticles.rotation.y = -t * 0.16;
+        ambientParticles.rotation.x = Math.cos(t * 0.35) * 0.08;
 
         for (const ring of orbitalRings) {
           ring.uniforms.uTime.value = t;
-          ring.group.rotation.y += ring.spinAxisY * 0.008;
+          ring.group.rotation.set(
+            ring.baseTilt.x + t * ring.axisSpeeds.x,
+            ring.baseTilt.y + t * ring.axisSpeeds.y,
+            ring.baseTilt.z + t * ring.axisSpeeds.z,
+          );
           for (const sat of ring.satellites) {
             const angle = t * ring.speed + ring.phase + sat.phaseOffset;
             const x = Math.cos(angle) * ring.radius;
@@ -758,11 +750,17 @@ export function NeuralCore3D({
         renderer.render(scene, camera);
       };
 
+      const animate = (now: number) => {
+        rafId = window.requestAnimationFrame(animate);
+        renderFrame((now - startTime) / 1000);
+      };
+
+      // Paint initial frame immediately and start continuous loop until unmount
+      renderFrame(0);
       rafId = window.requestAnimationFrame(animate);
 
       cleanupFn = () => {
         window.cancelAnimationFrame(rafId);
-        intersectionObserver.disconnect();
         resizeObserver.disconnect();
         window.removeEventListener('pointermove', onPointerMove);
         canvas.removeEventListener('webglcontextlost', onContextLost);
@@ -780,6 +778,8 @@ export function NeuralCore3D({
     };
   }, [disabled, useFallback]);
 
+  const renderMode = disabled || useFallback ? 'canvas-2d' : 'webgl';
+
   return (
     <div
       ref={containerRef}
@@ -795,8 +795,11 @@ export function NeuralCore3D({
         }}
       />
       <canvas
+        key={renderMode}
         ref={canvasRef}
-        className="relative z-10 h-full w-full cursor-grab active:cursor-grabbing"
+        className={`relative z-10 h-full w-full ${
+          renderMode === 'webgl' ? 'cursor-grab active:cursor-grabbing' : ''
+        }`}
         style={{ touchAction: 'pan-y' }}
       />
     </div>
