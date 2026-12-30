@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
-import { CommandPalette } from './components/ai/CommandPalette';
 import { AdminModal } from './components/admin/AdminModal';
 import { BentoGrid } from './components/bento/BentoGrid';
 import { Footer } from './components/Footer';
 import { SpatialHero } from './components/hero/SpatialHero';
 import { Navbar } from './components/Navbar';
+import { NeuroSyncFloatingTab } from './components/neurosync/NeuroSyncFloatingTab';
+import { NeuroSyncWidget } from './components/neurosync/NeuroSyncWidget';
 import { DeveloperTerminal } from './components/terminal/DeveloperTerminal';
 import { Toast } from './components/Toast';
 import { useClipboard } from './hooks/useClipboard';
@@ -21,7 +22,7 @@ import type { PortfolioData } from './types/portfolio';
 
 export function App() {
   const [data, setData] = useState<PortfolioData>(() => getDefaultPortfolioData());
-  const [commandOpen, setCommandOpen] = useState(false);
+  const [neuroSyncOpen, setNeuroSyncOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -49,17 +50,17 @@ export function App() {
     };
   }, []);
 
-  const handleToggleCommand = useCallback(() => {
-    setCommandOpen((prev) => !prev);
+  const handleToggleNeuroSync = useCallback(() => {
+    setNeuroSyncOpen((prev) => !prev);
   }, []);
 
   const handleOpenOwner = useCallback(() => {
-    setCommandOpen(false);
+    setNeuroSyncOpen(false);
     setAdminOpen(true);
   }, []);
 
   useGlobalShortcuts({
-    onToggleCommand: handleToggleCommand,
+    onToggleCommand: handleToggleNeuroSync,
     onOpenOwner: handleOpenOwner,
   });
 
@@ -85,14 +86,14 @@ export function App() {
           versionBadge={data.profile.versionBadge}
           liteMode={liteMode}
           onToggleLiteMode={toggleLiteMode}
-          onOpenCommand={() => setCommandOpen(true)}
+          onOpenNeuroSync={() => setNeuroSyncOpen(true)}
         />
 
         <main>
           <SpatialHero
             profile={data.profile}
             liteMode={liteMode}
-            onOpenCommand={() => setCommandOpen(true)}
+            onOpenNeuroSync={() => setNeuroSyncOpen(true)}
           />
           <BentoGrid
             data={data}
@@ -107,10 +108,15 @@ export function App() {
           onOpenOwner={handleOpenOwner}
         />
 
-        <CommandPalette
-          open={commandOpen}
+        <NeuroSyncFloatingTab
+          visible={!neuroSyncOpen && !adminOpen}
+          onClick={() => setNeuroSyncOpen(true)}
+        />
+
+        <NeuroSyncWidget
+          open={neuroSyncOpen}
           data={data}
-          onClose={() => setCommandOpen(false)}
+          onClose={() => setNeuroSyncOpen(false)}
           onCopy={copyToClipboard}
         />
 

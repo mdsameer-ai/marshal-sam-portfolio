@@ -15,8 +15,8 @@ An interactive 3D engineering portfolio built for **Mohammad Sameer**, a B.Tech 
 
 ## Key Features
 
-- **Interactive 3D Visuals & Animations:** Built with **Three.js** and **Framer Motion** (spring physics, spotlight cursor-tracking borders, interactive neural-node canvas, and `prefers-reduced-motion` support).
-- **Server-Side AI Command Palette (`Cmd/Ctrl + K`):** Conversational AI chat assistant powered by the **Gemini API** through a dedicated server-side `/api/chat` route (defaulting to `gemini-3.5-flash-lite`), keeping API keys strictly off the client bundle. Includes quick-prompt instant cards, multi-turn session history, clear-chat reset, per-IP rate limiting, and a safe offline fallback if the API key is not configured.
+- **Interactive 3D Visuals & Animations:** Features a futuristic 60fps holographic **3D Neural Core** (`HeroNeuralCore`), interactive neural-node field, **Three.js** / **Framer Motion** spring physics, spotlight borders, and `prefers-reduced-motion` support.
+- **NeuroSync AI Assistant (`Cmd/Ctrl + K` + Floating Edge Tab):** Conversational portfolio assistant accessible from a persistent floating right-edge tab, the hero CTA, or `Cmd/Ctrl + K`. Includes **Smart Local** ₹0 Q&A, optional browser-local **BYOK** Gemini mode, and a ready-to-deploy free Cloudflare Worker proxy (`workers/gemini-proxy/`) plus server-side `/api/chat` (`gemini-3.5-flash-lite`).
 - **Modern AI-Native Bento Architecture:** Responsive, dark obsidian glassmorphic grid (`#050810` void surface, `#00F0FF` electric cyan, `#F5B942` warm gold) featuring About, Live Learning Lab progress tracks, Featured Builds modals, and an interactive Tech Stack Matrix.
 - **Connect Hub with One-Click Copy Email:** Direct social links alongside a `mailto:` link, labeled **Copy Email** button, and instant toast notifications.
 - **Interactive Developer Terminal & Performance Mode:** Embedded `sameer@marshal-sam:~$` CLI (`help`, `about`, `skills`, `projects`, `roadmap`, `socials`, `clear`) with clickable mobile chips, plus a navbar toggle to switch between **Full Visuals** and **Lite Mode**.
@@ -70,7 +70,7 @@ To enable live Gemini replies during local development (since `api/chatHandler.j
 set -a && source .env.local && set +a && npm run dev
 ```
 
-If `GEMINI_API_KEY` is not set, `/api/chat` returns a safe `503` notice and the Command Palette continues working with instant local intent cards.
+If `GEMINI_API_KEY` is not set, `/api/chat` returns a safe `503` notice and **NeuroSync** seamlessly falls back to its built-in **Smart Local** Q&A engine (or an optional browser-local BYOK key).
 
 ### Available Scripts
 

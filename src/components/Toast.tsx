@@ -16,7 +16,7 @@ export function Toast({ message }: ToastProps) {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 12, scale: 0.97 }}
           transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-          className="glass-surface fixed right-5 bottom-5 z-[95] inline-flex items-center gap-2.5 rounded-xl border border-[#00F0FF]/35 px-4 py-3 font-mono text-xs text-[#F8FAFC] shadow-[0_0_28px_rgba(0,240,255,0.18)]"
+          className="glass-surface fixed right-4 bottom-16 z-[95] inline-flex items-center gap-2.5 rounded-xl border border-[#22D3EE]/35 px-4 py-3 font-mono text-xs text-[#F8FAFC] shadow-[0_0_28px_rgba(34,211,238,0.18)] sm:right-5 sm:bottom-5"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00F0FF]" />
           <span>{message}</span>

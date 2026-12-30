@@ -133,7 +133,7 @@ export type TerminalCommandName =
   | 'socials'
   | 'clear';
 
-export interface AssistantCardResponse {
+export interface NeuroSyncCardResponse {
   id: string;
   query: string;
   intent: string;
@@ -150,7 +150,7 @@ export interface ChatHistoryTurn {
   text: string;
 }
 
-export interface ChatMessage {
+export interface NeuroSyncMessage {
   id: string;
   role: 'user' | 'assistant';
   text: string;

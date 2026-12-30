@@ -1,22 +1,22 @@
+import { buildNeuroSyncSystemInstruction } from '../data/neuroSyncKnowledge';
 import type { ChatHistoryTurn, PortfolioData } from '../types/portfolio';
-import { buildPortfolioSystemInstruction } from './aiAssistant';
 
 const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
-const BYOK_STORAGE_KEY = 'ms_byok_gemini_key';
+const BYOK_STORAGE_KEY = 'neurosync_byok_gemini_key';
 
-export interface ChatApiSuccess {
+export interface NeuroSyncApiSuccess {
   ok: true;
   reply: string;
   model?: string;
 }
 
-export interface ChatApiFailure {
+export interface NeuroSyncApiFailure {
   ok: false;
   code: string;
   error: string;
 }
 
-export type ChatApiResponse = ChatApiSuccess | ChatApiFailure;
+export type NeuroSyncApiResponse = NeuroSyncApiSuccess | NeuroSyncApiFailure;
 
 function resolveChatEndpoint(): string {
   const configured = (import.meta.env.VITE_CHAT_API_URL as string | undefined)?.trim();
@@ -92,11 +92,11 @@ function buildGeminiContents(history: ChatHistoryTurn[], message: string) {
   return contents;
 }
 
-export async function sendChatMessage(
+export async function sendNeuroSyncMessage(
   message: string,
   history: ChatHistoryTurn[],
   signal?: AbortSignal,
-): Promise<ChatApiResponse> {
+): Promise<NeuroSyncApiResponse> {
   const endpoint = resolveChatEndpoint();
 
   try {
@@ -107,7 +107,7 @@ export async function sendChatMessage(
       body: JSON.stringify({ message, history }),
     });
 
-    const data = (await res.json().catch(() => null)) as Partial<ChatApiResponse> | null;
+    const data = (await res.json().catch(() => null)) as Partial<NeuroSyncApiResponse> | null;
 
     if (res.ok && data && data.ok === true && typeof data.reply === 'string') {
       return { ok: true, reply: data.reply, model: data.model };
@@ -122,7 +122,7 @@ export async function sendChatMessage(
       error:
         data && data.ok === false && typeof data.error === 'string'
           ? data.error
-          : 'Live AI backend is not configured on this deployment.',
+          : 'Live NeuroSync backend is not configured on this deployment.',
     };
   } catch (err) {
     if (err instanceof Error && err.name === 'AbortError') {
@@ -131,18 +131,18 @@ export async function sendChatMessage(
     return {
       ok: false,
       code: 'NETWORK_ERROR',
-      error: 'Could not reach the assistant backend.',
+      error: 'Could not reach the NeuroSync backend.',
     };
   }
 }
 
-export async function sendByokGeminiMessage(
+export async function sendNeuroSyncByokMessage(
   apiKey: string,
   message: string,
   history: ChatHistoryTurn[],
   portfolioData: PortfolioData,
   signal?: AbortSignal,
-): Promise<ChatApiResponse> {
+): Promise<NeuroSyncApiResponse> {
   const trimmedKey = apiKey.trim();
   if (!trimmedKey) {
     return { ok: false, code: 'KEY_MISSING', error: 'No browser API key saved.' };
@@ -162,7 +162,7 @@ export async function sendByokGeminiMessage(
         signal,
         body: JSON.stringify({
           systemInstruction: {
-            parts: [{ text: buildPortfolioSystemInstruction(portfolioData) }],
+            parts: [{ text: buildNeuroSyncSystemInstruction(portfolioData) }],
           },
           contents,
           generationConfig: {
@@ -174,7 +174,6 @@ export async function sendByokGeminiMessage(
 
     const data = (await res.json().catch(() => null)) as {
       candidates?: { content?: { parts?: { text?: string }[] } }[];
-      error?: { message?: string };
     } | null;
 
     if (!res.ok) {

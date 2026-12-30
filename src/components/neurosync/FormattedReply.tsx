@@ -40,7 +40,7 @@ function renderInline(line: string, keyPrefix: string) {
             href={safeHref}
             target={isMailto ? undefined : '_blank'}
             rel={isMailto ? undefined : 'noopener noreferrer'}
-            className="text-[#00F0FF] underline decoration-[#00F0FF]/40 underline-offset-2 hover:text-[#7EF9FF]"
+            className="text-[#22D3EE] underline decoration-[#22D3EE]/40 underline-offset-2 hover:text-[#7EF9FF]"
           >
             {label}
           </a>
@@ -76,7 +76,7 @@ function renderInline(line: string, keyPrefix: string) {
               href={safeHref}
               target={part.startsWith('mailto:') ? undefined : '_blank'}
               rel={part.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
-              className="text-[#00F0FF] underline decoration-[#00F0FF]/40 underline-offset-2 hover:text-[#7EF9FF]"
+              className="text-[#22D3EE] underline decoration-[#22D3EE]/40 underline-offset-2 hover:text-[#7EF9FF]"
             >
               {cleaned}
             </a>
@@ -120,7 +120,7 @@ export function FormattedReply({ text }: FormattedReplyProps) {
               if (/^[-*•]\s+/.test(trimmed)) {
                 return (
                   <div key={`li-${lineIdx}`} className="flex items-start gap-2 pl-1">
-                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#00F0FF]" />
+                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#22D3EE]" />
                     <span>
                       {renderInline(
                         trimmed.replace(/^[-*•]\s+/, ''),

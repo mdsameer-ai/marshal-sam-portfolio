@@ -7,7 +7,7 @@ interface NavbarProps {
   versionBadge: string;
   liteMode: boolean;
   onToggleLiteMode: () => void;
-  onOpenCommand: () => void;
+  onOpenNeuroSync: () => void;
 }
 
 const NAV_LINKS = [
@@ -23,7 +23,7 @@ export function Navbar({
   versionBadge,
   liteMode,
   onToggleLiteMode,
-  onOpenCommand,
+  onOpenNeuroSync,
 }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -97,16 +97,16 @@ export function Navbar({
             <span className="hidden sm:inline">{liteMode ? 'Lite' : 'Full'}</span>
           </button>
 
-          {/* Cmd+K AI Assistant Trigger */}
+          {/* NeuroSync AI Assistant Trigger */}
           <button
             type="button"
-            id="nav-command-trigger"
-            onClick={onOpenCommand}
-            aria-label="Open AI Command Palette"
-            className="glass-chip inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#E2E8F0] transition-colors hover:border-[#00F0FF]/45 hover:text-[#00F0FF] sm:px-3"
+            id="nav-neurosync-trigger"
+            onClick={onOpenNeuroSync}
+            aria-label="Open NeuroSync AI assistant"
+            className="glass-chip inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#E2E8F0] transition-colors hover:border-[#22D3EE]/45 hover:text-[#22D3EE] sm:px-3"
           >
-            <Sparkles className="h-3.5 w-3.5 text-[#00F0FF]" />
-            <span className="hidden sm:inline">Ask AI</span>
+            <Sparkles className="h-3.5 w-3.5 text-[#22D3EE]" />
+            <span className="hidden sm:inline">NeuroSync</span>
             <kbd className="hidden items-center gap-0.5 rounded border border-white/15 bg-white/[0.06] px-1 py-0.5 font-mono text-[9px] text-[#94A3B8] md:inline-flex">
               <Command className="h-2.5 w-2.5" />K
             </kbd>
