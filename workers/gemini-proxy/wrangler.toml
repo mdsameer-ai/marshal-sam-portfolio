@@ -1,0 +1,10 @@
+name = "marshal-sam-ai-proxy"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+ALLOWED_ORIGINS = "https://marshal-sam.cloud.run"
+
+# Store your secret API key safely via CLI (NEVER commit it to this file):
+#   npx wrangler secret put GEMINI_API_KEY

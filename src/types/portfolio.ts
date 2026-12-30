@@ -154,6 +154,6 @@ export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   text: string;
-  source?: 'gemini' | 'fallback';
+  source?: 'gemini' | 'byok' | 'local' | 'fallback';
   note?: string;
 }

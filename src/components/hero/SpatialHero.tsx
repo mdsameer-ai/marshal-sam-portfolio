@@ -28,18 +28,49 @@ export function SpatialHero({
     >
       <NeuralFieldCanvas disabled={liteMode} />
 
-      {/* Subtle architectural radial glow */}
+      {/* Subtle dark ambient fade blended seamlessly into obsidian background */}
       <div
-        className="pointer-events-none absolute top-1/3 left-1/2 h-[480px] w-[760px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[120px]"
+        className="pointer-events-none absolute top-1/3 left-1/2 h-[340px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[110px]"
         style={{
           background:
-            'radial-gradient(ellipse, rgba(0,240,255,0.09) 0%, rgba(245,185,66,0.04) 48%, transparent 72%)',
+            'radial-gradient(ellipse, rgba(0,240,255,0.038) 0%, rgba(245,185,66,0.022) 52%, transparent 74%)',
         }}
         aria-hidden="true"
       />
 
       <div className="relative z-10 mx-auto w-full max-w-6xl px-5 sm:px-8">
         <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
+          {/* Minimalist Golden/Cyan AI Neural Node Emblem */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            className="mb-5 flex items-center justify-center"
+            aria-hidden="true"
+          >
+            <svg
+              width="38"
+              height="38"
+              viewBox="0 0 40 40"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              className={liteMode ? '' : 'drop-shadow-[0_0_14px_rgba(0,240,255,0.22)]'}
+            >
+              <line x1="20" y1="7" x2="32" y2="20" stroke="#00F0FF" strokeOpacity="0.45" strokeWidth="1" />
+              <line x1="32" y1="20" x2="20" y2="33" stroke="#F5B942" strokeOpacity="0.45" strokeWidth="1" />
+              <line x1="20" y1="33" x2="8" y2="20" stroke="#00F0FF" strokeOpacity="0.38" strokeWidth="1" />
+              <line x1="8" y1="20" x2="20" y2="7" stroke="#F5B942" strokeOpacity="0.4" strokeWidth="1" />
+              <line x1="20" y1="7" x2="20" y2="33" stroke="#94A3B8" strokeOpacity="0.22" strokeWidth="0.8" />
+              <line x1="8" y1="20" x2="32" y2="20" stroke="#94A3B8" strokeOpacity="0.22" strokeWidth="0.8" />
+              <circle cx="20" cy="7" r="2.1" fill="#00F0FF" />
+              <circle cx="32" cy="20" r="1.9" fill="#F5B942" />
+              <circle cx="20" cy="33" r="1.9" fill="#00F0FF" fillOpacity="0.85" />
+              <circle cx="8" cy="20" r="1.9" fill="#F5B942" fillOpacity="0.85" />
+              <circle cx="20" cy="20" r="3" fill="#050810" stroke="#00F0FF" strokeWidth="1.2" />
+              <circle cx="20" cy="20" r="1.15" fill="#F5B942" />
+            </svg>
+          </motion.div>
+
           {/* Live Status Pill */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
@@ -47,7 +78,7 @@ export function SpatialHero({
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
             className="glass-chip mb-7 inline-flex items-center gap-2.5 rounded-full px-4 py-1.5"
           >
-            <span className="h-2 w-2 shrink-0 rounded-full bg-[#00F0FF] shadow-[0_0_12px_#00F0FF]" />
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#00F0FF] shadow-[0_0_10px_#00F0FF]" />
             <span className="font-mono text-[11px] font-medium tracking-[0.06em] text-[#E2E8F0]">
               {profile.statusPill}
             </span>

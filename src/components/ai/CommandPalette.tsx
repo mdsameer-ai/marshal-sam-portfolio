@@ -4,8 +4,10 @@ import {
   ArrowRight,
   Copy,
   CornerDownLeft,
+  KeyRound,
   RotateCcw,
   Sparkles,
+  Trash2,
   User,
   X,
 } from 'lucide-react';
@@ -15,8 +17,18 @@ import type {
   ChatMessage,
   PortfolioData,
 } from '../../types/portfolio';
-import { QUICK_PROMPTS, resolveAssistantQuery } from '../../utils/aiAssistant';
-import { sendChatMessage } from '../../utils/chatClient';
+import {
+  QUICK_PROMPTS,
+  resolveAssistantQuery,
+  resolveSmartLocalReply,
+} from '../../utils/aiAssistant';
+import {
+  clearByokKey,
+  getStoredByokKey,
+  saveByokKey,
+  sendByokGeminiMessage,
+  sendChatMessage,
+} from '../../utils/chatClient';
 import { createSafeId, sanitizeExternalUrl } from '../../utils/security';
 import { FormattedReply } from './FormattedReply';
 
@@ -28,6 +40,47 @@ interface CommandPaletteProps {
 }
 
 type PaletteMode = 'card' | 'chat';
+
+const FALLBACK_TO_LOCAL_CODES = new Set([
+  'KEY_MISSING',
+  'NETWORK_ERROR',
+  'HTTP_404',
+  'HTTP_405',
+  'HTTP_502',
+  'HTTP_503',
+]);
+
+function renderSourceBadge(source: ChatMessage['source']) {
+  if (source === 'gemini') {
+    return (
+      <span className="rounded-full border border-[#00F0FF]/35 bg-[#00F0FF]/10 px-2 py-0.5 font-mono text-[9px] text-[#7EF9FF]">
+        Live Gemini
+      </span>
+    );
+  }
+  if (source === 'byok') {
+    return (
+      <span className="rounded-full border border-[#00F0FF]/35 bg-[#00F0FF]/10 px-2 py-0.5 font-mono text-[9px] text-[#7EF9FF]">
+        Gemini BYOK
+      </span>
+    );
+  }
+  if (source === 'local') {
+    return (
+      <span className="rounded-full border border-[#F5B942]/30 bg-[#F5B942]/10 px-2 py-0.5 font-mono text-[9px] text-[#F5B942]">
+        Smart Local
+      </span>
+    );
+  }
+  if (source === 'fallback') {
+    return (
+      <span className="rounded-full border border-[#F5B942]/30 bg-[#F5B942]/10 px-2 py-0.5 font-mono text-[9px] text-[#F5B942]">
+        Offline Fallback
+      </span>
+    );
+  }
+  return null;
+}
 
 export function CommandPalette({
   open,
@@ -47,18 +100,26 @@ export function CommandPalette({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
 
+  const [byokOpen, setByokOpen] = useState(false);
+  const [byokInput, setByokInput] = useState('');
+  const [hasByokKey, setHasByokKey] = useState(() => Boolean(getStoredByokKey()));
+  const [byokFeedback, setByokFeedback] = useState('');
+
   useEffect(() => {
     if (!open) return;
     const t = window.setTimeout(() => inputRef.current?.focus(), 60);
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        if (byokOpen) setByokOpen(false);
+        else onClose();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.clearTimeout(t);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, onClose]);
+  }, [open, onClose, byokOpen]);
 
   useEffect(() => {
     if (mode !== 'chat') return;
@@ -88,6 +149,27 @@ export function CommandPalette({
     inputRef.current?.focus();
   };
 
+  const handleSaveByokKey = (e: React.FormEvent) => {
+    e.preventDefault();
+    const ok = saveByokKey(byokInput);
+    if (ok) {
+      setByokInput('');
+      setHasByokKey(true);
+      setByokFeedback('Saved in this browser only.');
+      window.setTimeout(() => setByokFeedback(''), 2500);
+    } else {
+      setByokFeedback('Please enter a valid Gemini API key.');
+    }
+  };
+
+  const handleRemoveByokKey = () => {
+    clearByokKey();
+    setByokInput('');
+    setHasByokKey(false);
+    setByokFeedback('Removed from this browser.');
+    window.setTimeout(() => setByokFeedback(''), 2500);
+  };
+
   const sendFreeFormMessage = async (rawText: string) => {
     const text = rawText.trim();
     if (!text || loading) return;
@@ -97,7 +179,7 @@ export function CommandPalette({
     abortRef.current = controller;
 
     const historyPayload: ChatHistoryTurn[] = messages
-      .filter((m) => m.source !== 'fallback')
+      .filter((m) => m.source === 'gemini' || m.source === 'byok' || m.role === 'user')
       .slice(-10)
       .map((m) => ({
         role: m.role === 'user' ? 'user' : 'model',
@@ -115,43 +197,86 @@ export function CommandPalette({
     setMessages((prev) => [...prev, userMsg]);
     setLoading(true);
 
-    const result = await sendChatMessage(text, historyPayload, controller.signal);
+    // 1. Try configured backend (/api/chat or free Cloudflare Worker VITE_CHAT_API_URL)
+    const backendResult = await sendChatMessage(text, historyPayload, controller.signal);
     if (controller.signal.aborted) return;
 
-    setLoading(false);
-
-    if (result.ok) {
+    if (backendResult.ok) {
+      setLoading(false);
       setMessages((prev) => [
         ...prev,
         {
           id: createSafeId('msg-a'),
           role: 'assistant',
-          text: result.reply,
+          text: backendResult.reply,
           source: 'gemini',
         },
       ]);
       return;
     }
 
-    // Graceful fallback: still answer portfolio questions locally while surfacing a clean status note.
-    const localCard = resolveAssistantQuery(text, data);
-    const localSummary =
-      localCard.intent !== 'Local Assistant Help'
-        ? `${localCard.title}\n${localCard.body}${
-            localCard.bullets?.length
-              ? `\n${localCard.bullets.map((b) => `- **${b.label}:** ${b.value}`).join('\n')}`
-              : ''
-          }`
-        : result.error;
+    // 2. Optional free client-side BYOK fallback if the user saved their own key in localStorage
+    const storedByokKey = getStoredByokKey();
+    if (storedByokKey && FALLBACK_TO_LOCAL_CODES.has(backendResult.code)) {
+      const byokResult = await sendByokGeminiMessage(
+        storedByokKey,
+        text,
+        historyPayload,
+        data,
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      setLoading(false);
+
+      if (byokResult.ok) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: createSafeId('msg-b'),
+            role: 'assistant',
+            text: byokResult.reply,
+            source: 'byok',
+          },
+        ]);
+        return;
+      }
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: createSafeId('msg-f'),
+          role: 'assistant',
+          text: resolveSmartLocalReply(text, data),
+          source: 'fallback',
+          note: byokResult.error,
+        },
+      ]);
+      return;
+    }
+
+    // 3. Seamless ₹0 Smart Local Q&A engine (no ugly 503 KEY_MISSING errors for visitors)
+    setLoading(false);
+    if (FALLBACK_TO_LOCAL_CODES.has(backendResult.code)) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: createSafeId('msg-l'),
+          role: 'assistant',
+          text: resolveSmartLocalReply(text, data),
+          source: 'local',
+        },
+      ]);
+      return;
+    }
 
     setMessages((prev) => [
       ...prev,
       {
         id: createSafeId('msg-f'),
         role: 'assistant',
-        text: localSummary,
+        text: resolveSmartLocalReply(text, data),
         source: 'fallback',
-        note: result.error,
+        note: backendResult.error,
       },
     ]);
   };
@@ -201,7 +326,7 @@ export function CommandPalette({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder='Ask anything... "Hi", "What is Sameer learning?", or a coding question'
+                placeholder='Ask anything... "Hi", "Python vs C?", "Where does Sameer study?"'
                 className="w-full bg-transparent text-sm text-[#F8FAFC] placeholder-[#64748B] focus:outline-none"
                 maxLength={1000}
               />
@@ -254,8 +379,8 @@ export function CommandPalette({
               )}
             </div>
 
-            {/* Body: Instant Quick Card OR Multi-Turn Gemini Conversation */}
-            <div className="max-h-[58vh] overflow-y-auto p-4 sm:p-5">
+            {/* Body: Instant Quick Card OR Conversation */}
+            <div className="max-h-[54vh] overflow-y-auto p-4 sm:p-5">
               {mode === 'card' ? (
                 <AnimatePresence mode="wait">
                   <motion.div
@@ -372,14 +497,10 @@ export function CommandPalette({
                             <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#00F0FF]">
                               MARSHAL SAM AI
                             </span>
-                            {msg.source === 'fallback' && (
-                              <span className="rounded-full border border-[#F5B942]/30 bg-[#F5B942]/10 px-2 py-0.5 font-mono text-[9px] text-[#F5B942]">
-                                Offline Fallback
-                              </span>
-                            )}
+                            {renderSourceBadge(msg.source)}
                           </div>
                           <FormattedReply text={msg.text} />
-                          {msg.source === 'fallback' && msg.note && msg.note !== msg.text && (
+                          {msg.note && (
                             <p className="mt-2.5 border-t border-white/[0.07] pt-2 font-mono text-[10px] text-[#F5B942]/90">
                               {msg.note}
                             </p>
@@ -419,14 +540,92 @@ export function CommandPalette({
               )}
             </div>
 
-            {/* Subtle Footer Hint */}
-            <div className="flex items-center justify-between border-t border-white/[0.06] bg-[#050810]/60 px-4 py-2 font-mono text-[10px] text-[#64748B] sm:px-5">
+            {/* Optional BYOK Key Drawer */}
+            <AnimatePresence>
+              {byokOpen && (
+                <motion.form
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.18 }}
+                  onSubmit={handleSaveByokKey}
+                  className="overflow-hidden border-t border-white/[0.08] bg-[#070C17]/95"
+                >
+                  <div className="space-y-2.5 px-4 py-3 sm:px-5">
+                    <p className="text-[11px] leading-relaxed text-[#94A3B8]">
+                      Optional free BYOK mode: paste your own Google AI Studio{' '}
+                      <span className="font-mono text-[#CBD5E1]">GEMINI_API_KEY</span>{' '}
+                      to chat live with Gemini 3.5 Flash-Lite. Stored{' '}
+                      <strong className="text-[#F8FAFC]">only in this browser&apos;s localStorage</strong>{' '}
+                      — never sent to MARSHAL SAM servers.
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        id="byok-key-input"
+                        type="password"
+                        autoComplete="off"
+                        value={byokInput}
+                        onChange={(e) => setByokInput(e.target.value)}
+                        placeholder={
+                          hasByokKey
+                            ? 'Key saved — paste a new key to replace'
+                            : 'Paste your Gemini API key'
+                        }
+                        className="min-w-0 flex-1 rounded-lg border border-white/12 bg-[#050810] px-3 py-1.5 font-mono text-[11px] text-[#F8FAFC] placeholder-[#64748B] focus:border-[#00F0FF]/55 focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        id="byok-save-btn"
+                        className="btn-cyan rounded-lg px-3 py-1.5 font-mono text-[10px] font-semibold"
+                      >
+                        Save
+                      </button>
+                      {hasByokKey && (
+                        <button
+                          type="button"
+                          id="byok-remove-btn"
+                          onClick={handleRemoveByokKey}
+                          className="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 font-mono text-[10px] text-[#94A3B8] hover:border-red-400/50 hover:text-red-300"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          <span>Remove</span>
+                        </button>
+                      )}
+                    </div>
+                    {byokFeedback && (
+                      <p className="font-mono text-[10px] text-[#00F0FF]">
+                        {byokFeedback}
+                      </p>
+                    )}
+                  </div>
+                </motion.form>
+              )}
+            </AnimatePresence>
+
+            {/* Footer Controls */}
+            <div className="flex items-center justify-between gap-2 border-t border-white/[0.06] bg-[#050810]/60 px-4 py-2 font-mono text-[10px] text-[#64748B] sm:px-5">
               <span>
                 {mode === 'chat'
-                  ? 'Multi-turn session • Follow-ups supported'
+                  ? 'Free Smart Local + optional Gemini'
                   : 'Click a chip for instant info, or type to chat'}
               </span>
-              <span className="hidden sm:inline">Esc to close</span>
+
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  id="command-palette-byok-toggle"
+                  onClick={() => setByokOpen((prev) => !prev)}
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 transition-colors ${
+                    hasByokKey
+                      ? 'border-[#00F0FF]/40 bg-[#00F0FF]/10 text-[#7EF9FF]'
+                      : 'border-white/10 bg-white/[0.03] text-[#94A3B8] hover:border-[#F5B942]/45 hover:text-[#F5B942]'
+                  }`}
+                >
+                  <KeyRound className="h-3 w-3" />
+                  <span>{hasByokKey ? 'Key Saved' : 'Own Key'}</span>
+                </button>
+                <span className="hidden sm:inline">Esc to close</span>
+              </div>
             </div>
           </motion.div>
         </motion.div>

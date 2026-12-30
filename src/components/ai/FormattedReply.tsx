@@ -6,7 +6,9 @@ interface FormattedReplyProps {
 }
 
 const INLINE_TOKEN_REGEX =
-  /(`[^`\n]+`|\*\*[^*\n]+\*\*|https:\/\/[^\s)]+|mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g;
+  /(`[^`\n]+`|\[[^\]\n]+\]\((?:https:\/\/[^\s)]+|mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})\)|\*\*[^*\n]+\*\*|\*[^*\n]+\*|https:\/\/[^\s)]+|mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g;
+
+const MARKDOWN_LINK_REGEX = /^\[([^\]\n]+)\]\(([^)\s]+)\)$/;
 
 function renderInline(line: string, keyPrefix: string) {
   const parts = line.split(INLINE_TOKEN_REGEX);
@@ -25,11 +27,41 @@ function renderInline(line: string, keyPrefix: string) {
       );
     }
 
+    const mdLink = MARKDOWN_LINK_REGEX.exec(part);
+    if (mdLink) {
+      const label = mdLink[1];
+      const rawUrl = mdLink[2];
+      const isMailto = rawUrl.startsWith('mailto:');
+      const safeHref = sanitizeExternalUrl(rawUrl, isMailto);
+      if (safeHref) {
+        return (
+          <a
+            key={key}
+            href={safeHref}
+            target={isMailto ? undefined : '_blank'}
+            rel={isMailto ? undefined : 'noopener noreferrer'}
+            className="text-[#00F0FF] underline decoration-[#00F0FF]/40 underline-offset-2 hover:text-[#7EF9FF]"
+          >
+            {label}
+          </a>
+        );
+      }
+      return <Fragment key={key}>{label}</Fragment>;
+    }
+
     if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {
       return (
         <strong key={key} className="font-semibold text-[#F8FAFC]">
           {part.slice(2, -2)}
         </strong>
+      );
+    }
+
+    if (part.startsWith('*') && part.endsWith('*') && part.length >= 3) {
+      return (
+        <em key={key} className="italic text-[#E2E8F0]">
+          {part.slice(1, -1)}
+        </em>
       );
     }
 
